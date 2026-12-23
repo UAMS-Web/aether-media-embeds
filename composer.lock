@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "fc135362ed07be3b4f6d47087d001e9c",
+    "content-hash": "65fcc1659da98bd1b412ff996e4bf461",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -11829,7 +11829,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-04T09:27:29+00:00"
+            "time": "2026-12-04T09:27:29+00:00",
+            "published-time": "2026-12-04T09:28:08+00:00"
         },
         {
             "name": "phpunit/php-code-coverage",

@@ -1,5 +1,5 @@
 {
-    "name": "statamic-addon-template",
+    "name": "aether-media-embeds",
     "private": true,
     "type": "module",
     "engines": {
