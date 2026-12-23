@@ -77,6 +77,9 @@ it('carries none of the three checks as a job of its own in ci.yml', function ()
 it('points every README anchor at a heading that exists', function (): void {
     // Collect the README's headings as GitHub anchors
     preg_match_all('/^#{2,4} (.+)$/m', readmeText(), $headings);
+
+    // Expect headings to be found, so a README with no in-page link still asserts something
+    expect($headings[1])->not->toBeEmpty();
     $anchors = array_map(
         fn (string $heading): string => trim((string) preg_replace('/[^a-z0-9 -]/', '', strtolower($heading))),
         $headings[1],
