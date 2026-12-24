@@ -3,11 +3,12 @@
 **Getting started**
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-media-embeds#installation)
-- [Walkthrough](Walkthrough.md)
+- [Your first Health Talk sync](Your-first-Health-Talk-sync.md)
 
 **Guides**
 
-- [Task guide](Task-guide.md)
+- [Mapping Health Talk speakers](Mapping-Health-Talk-speakers.md)
+- [Validating video and audio links](Validating-video-and-audio-links.md)
 
 **Troubleshooting**
 
@@ -15,7 +16,9 @@
 
 **Reference**
 
-- [Reference](Reference.md)
+- [Health Talk configuration](Health-Talk-configuration.md)
+- [Health Talk command, widget and permission](Health-Talk-command-widget-and-permission.md)
+- [Validation rules and modifier](Validation-rules-and-modifier.md)
 - [README](https://github.com/UAMS-Web/aether-media-embeds#readme)
 
 **Project**
