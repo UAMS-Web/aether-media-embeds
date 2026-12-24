@@ -1,6 +1,7 @@
 {
     "name": "uams-web/aether-media-embeds",
     "description": "Video and audio URL rules, RSS feed reading, a lite video facade and podcast episode sync for UAMS Statamic sites.",
+    "license": "MIT",
     "keywords": [
         "statamic",
         "statamic-addon"
