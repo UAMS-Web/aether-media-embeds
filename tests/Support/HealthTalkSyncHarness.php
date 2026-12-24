@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event as EventFacade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Assert;
 use Psr\Log\LoggerInterface;
 use Statamic\Entries\Collection as StatamicCollection;
 use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Events\EntrySaved;
 use Statamic\Facades\Blueprint as BlueprintFacade;
 use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
@@ -414,4 +416,68 @@ function healthTalkNodeTypes(mixed $nodes): array
     }
 
     return $types;
+}
+
+/**
+ * Narrow a value to an expected class, failing by name when it is something else.
+ *
+ * @template TExpected of object
+ *
+ * @param  class-string<TExpected>  $expected  The class required.
+ * @param  mixed  $value  The value to narrow.
+ * @param  string  $subject  What the value is, named for the failure message.
+ * @return TExpected The value, typed as the expected class.
+ */
+function healthTalkMustBe(string $expected, mixed $value, string $subject): object
+{
+    if (! $value instanceof $expected) {
+        throw new RuntimeException(sprintf('Expected %s to be a %s, got %s.', $subject, $expected, get_debug_type($value)));
+    }
+
+    return $value;
+}
+
+/**
+ * The records the sync logged with this message.
+ *
+ * @return list<array{level: string, message: string, context: array<mixed>}>
+ */
+function healthTalkLogged(string $message): array
+{
+    return array_values(array_filter(healthTalkLogger()->records, static fn (array $record): bool => $record['message'] === $message));
+}
+
+/**
+ * Entry ids saved while the callback runs.
+ *
+ * @return list<mixed>
+ */
+function healthTalkSavesDuring(Closure $callback): array
+{
+    $saved = [];
+    EventFacade::listen(EntrySaved::class, static function (EntrySaved $event) use (&$saved): void {
+        $saved[] = $event->entry instanceof StatamicEntry ? $event->entry->id() : null;
+    });
+
+    $callback();
+
+    return $saved;
+}
+
+/**
+ * Save an episode entry outside the sync, as an editor or an import would.
+ *
+ * @param  array<string, mixed>  $data
+ */
+function saveHealthTalkEpisode(string $id, array $data, string $collection = 'clinical_resources', string $site = 'health'): StatamicEntry
+{
+    $entry = newHealthTalkEntry();
+    $entry->collection($collection);
+    $entry->locale($site);
+    $entry->id($id);
+    $entry->slug($id);
+    $entry->data($data);
+    $entry->saveQuietly();
+
+    return $entry;
 }
