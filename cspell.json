@@ -26,6 +26,7 @@
                 "docs/specs/uams-health-talk-podcast.md",
                 "src/Podcasts/HealthTalk/**",
                 "tests/Integration/Podcasts/**",
+                "tests/Support/HealthTalkSyncHarness.php",
                 "tests/Unit/Podcasts/**"
             ],
             "words": ["customid", "segitem", "transcriptbox", "uamsweb"]
@@ -45,7 +46,7 @@
         // UAMS-Web/aether-redirects, where `Fieldset::directory()` is what it moves.
         { "filename": "tests/Support/StacheIsolation.php", "words": ["fieldsets"] },
         // Synthetic speaker names and slugs the fixture item pages carry, which the sync test asserts.
-        { "filename": "tests/Integration/Podcasts/HealthTalkEpisodeSyncTest.php", "words": ["Bibor", "Hefubagu", "Tanosem", "Nibefit"] },
+        { "filename": ["tests/Integration/Podcasts/HealthTalkEpisodeSync*Test.php", "tests/Support/HealthTalkSyncHarness.php"], "words": ["Bibor", "Hefubagu", "Tanosem", "Nibefit"] },
         // A made-up non-ASCII name the parser test keeps intact.
         { "filename": "tests/Unit/Podcasts/HealthTalkParsersTest.php", "words": ["Renée"] }
     ],

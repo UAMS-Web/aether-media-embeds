@@ -34,6 +34,9 @@ it('runs the sync it is given, which aborts and reports when the feed cannot be 
         /** @var list<array{level: mixed, message: string}> */
         public array $records = [];
 
+        /**
+         * @param  array<mixed>  $context
+         */
         public function log($level, Stringable|string $message, array $context = []): void
         {
             $this->records[] = ['level' => $level, 'message' => (string) $message];
