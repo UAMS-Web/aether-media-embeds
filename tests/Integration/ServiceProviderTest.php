@@ -35,8 +35,10 @@ it('keeps a value the host set under a merged handle', function (string $handle)
 
     // Run the provider's config merge on the registered provider
     $provider = app()->getProvider(ServiceProvider::class);
-    expect($provider)->toBeInstanceOf(ServiceProvider::class);
-    assert($provider instanceof ServiceProvider);
+    if (! $provider instanceof ServiceProvider) {
+        throw new LogicException('The add-on provider is not registered.');
+    }
+
     (fn () => $this->bootConfig())->call($provider);
 
     // Expect the host's value to survive the merge
