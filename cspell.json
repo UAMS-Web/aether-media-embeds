@@ -16,7 +16,22 @@
     "dictionaries": ["project-words"],
     "overrides": [
         // A repository name, cited as the source of the decision the comment describes.
-        { "filename": "rector.php", "words": ["uamswp"] }
+        { "filename": "rector.php", "words": ["uamswp"] },
+        // Names the UAMS Health Talk vendor's pages use, which the parsers read and cannot reword:
+        // the feed's <customid> element, the site's ?segitem= query parameter and the item page's
+        // transcriptbox class. `uamsweb` is the prefix of a fieldset handle the specification names.
+        {
+            "filename": [
+                "config/uams_health_talk.php",
+                "docs/specs/uams-health-talk-podcast.md",
+                "src/Podcasts/HealthTalk/**",
+                "tests/Integration/Podcasts/**",
+                "tests/Unit/Podcasts/**"
+            ],
+            "words": ["customid", "segitem", "transcriptbox", "uamsweb"]
+        },
+        // A made-up non-ASCII name the parser test keeps intact.
+        { "filename": "tests/Unit/Podcasts/HealthTalkParsersTest.php", "words": ["Renée"] }
     ],
     // scripts/spell.mjs reads files with --dot so .github/ and .githooks/ are checked, which also makes
     // every other dot-path reachable. Each exclusion below is deliberate.

@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\MediaEmbeds;
 
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkClient;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkFeedParser;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticAudioUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticVideoUrl;
@@ -17,8 +21,10 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  * Service provider for the add-on.
  *
  * The host application discovers it through `extra.laravel.providers` in
- * `composer.json`. The validation rules are registered in `boot()`, and the
- * `box_mime` modifier is loaded from `src/Modifiers` by `AddonServiceProvider`.
+ * `composer.json`. The UAMS Health Talk feed client and parser are bound in
+ * `register()` from `config/uams_health_talk.php`, the validation rules are
+ * registered in `boot()`, and the `box_mime` modifier is loaded from
+ * `src/Modifiers` by `AddonServiceProvider`.
  * Later slices register their work through the hooks `AddonServiceProvider`
  * already provides: the `$tags` and `$commands` properties, `schedule()` for the
  * episode sync, `$routes` for the Control Panel route, and `bootAddon()` for the
@@ -92,6 +98,29 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         return $this;
+    }
+
+    /**
+     * Bind the UAMS Health Talk feed client and parser to their configuration.
+     *
+     * Each binding reads `uams_health_talk.source` when it is resolved, so it
+     * sees the host's merged values. `HealthTalkItemPageParser` takes no
+     * settings and resolves without a binding.
+     */
+    #[\Override]
+    public function register(): void
+    {
+        // The parent register() is empty, so there is nothing to call before binding
+        $this->app->bind(HealthTalkClient::class, static fn (Application $app): HealthTalkClient => new HealthTalkClient(
+            $app->make(HttpFactory::class),
+            config()->string('uams_health_talk.source.feed_url'),
+            config()->string('uams_health_talk.source.item_url'),
+            config()->integer('uams_health_talk.source.timeout')
+        ));
+
+        $this->app->bind(HealthTalkFeedParser::class, static fn (): HealthTalkFeedParser => new HealthTalkFeedParser(
+            config()->string('uams_health_talk.source.audio_url_prefix')
+        ));
     }
 
     /**

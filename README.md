@@ -6,6 +6,7 @@ That code is moving here from the UAMS site in slices, tracked by the issues in 
 
 - Six validation rules for a blueprint's Rules field: `youtube_url`, `vimeo_url`, `uams_video_url` (YouTube, Vimeo or a Box video), and `box_shared_static_url`, `box_shared_static_video_url` and `box_shared_static_audio_url` for Box.com direct links under `/shared/static/`. Each fails with a message under the key the site already uses, and a host message for that key wins.
 - The `box_mime` Antlers modifier, which returns the MIME type of a Box.com direct link (`{{ video_url | box_mime }}`), or an empty string for anything else.
+- The UAMS Health Talk feed client and parsers, which read the podcast's RSS feed and episode pages into value objects. The add-on ships no feed address: set `HEALTH_TALK_FEED_URL`, `HEALTH_TALK_ITEM_URL` and `HEALTH_TALK_AUDIO_URL_PREFIX`, and optionally `HEALTH_TALK_TIMEOUT` and `HEALTH_TALK_PAUSE_MS`. [`docs/specs/uams-health-talk-podcast.md`](docs/specs/uams-health-talk-podcast.md) describes the source and how an episode maps onto the `audio` blueprint.
 - Its configuration files: its own, and the `rss_feed` and `uams_health_talk` files merged under the handles the site already uses, so a host config file of the same name keeps overriding them.
 
 ## What this add-on does not cover
