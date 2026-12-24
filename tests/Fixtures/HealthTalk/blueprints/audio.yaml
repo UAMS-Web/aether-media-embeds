@@ -1,0 +1,159 @@
+# A trimmed copy of the `clinical_resources` `audio` blueprint that
+# `uams-web/aether-clinical` serves (resources/collection-blueprints/clinical_resources/audio.yaml
+# at 3d8ab2e1a349a6b0c41a0e9d92c2c7750bece43a), so the sync tests need neither that
+# add-on nor `aether-shared`'s fieldset files. The sync reads only the Bard fields'
+# configuration from the blueprint: `show_notes` and `episode_transcript` inline the
+# `aether-shared` fields they name (`uamsweb_common.article` and
+# `uamsweb_common.bard_transcript`), and the `remote_audio` set copies the fields of
+# `aether-clinical`'s `uamsweb_audio_segment_remote_url` fieldset, and `podcast_credits`
+# keeps only the `guest` field the sync writes. Every other field and set that only
+# imports a fieldset is left out.
+title: Audio
+tabs:
+  main:
+    display: Main
+    sections:
+      -
+        fields:
+          -
+            handle: title
+            field:
+              type: text
+              required: true
+              validate:
+                - required
+          -
+            handle: series
+            field:
+              type: terms
+              taxonomies:
+                - audio_series
+              max_items: 1
+          -
+            handle: segments
+            field:
+              type: replicator
+              localizable: false
+              sets:
+                new_audio_segment_group:
+                  display: 'New Audio Segment Group'
+                  sets:
+                    remote_audio:
+                      display: 'Remote Audio (URL)'
+                      fields:
+                        -
+                          handle: url
+                          field:
+                            type: text
+                            input_type: url
+                            validate:
+                              - required
+                              - url
+                              - 'starts_with:https://'
+                            localizable: false
+                        -
+                          handle: title_override
+                          field:
+                            type: text
+                            localizable: false
+          -
+            handle: episode_number
+            field:
+              type: integer
+              localizable: false
+          -
+            handle: show_notes
+            field:
+              type: bard
+              display: 'Show Notes'
+              replicator_preview: false
+              buttons:
+                - h2
+                - h3
+                - h4
+                - h5
+                - h6
+                - bts_attributes
+                - bold
+                - italic
+                - unorderedlist
+                - orderedlist
+                - anchor
+                - strikethrough
+                - superscript
+                - subscript
+                - horizontalrule
+                - code
+                - codeblock
+                - removeformat
+              allow_source: false
+              reading_time: true
+              word_count: true
+              remove_empty_nodes: true
+              always_save: false
+              localizable: false
+          -
+            handle: episode_transcript
+            field:
+              type: bard
+              display: 'Episode Transcript'
+              remove_empty_nodes: true
+              replicator_preview: false
+              buttons:
+                - bold
+                - italic
+                - superscript
+                - subscript
+                - removeformat
+              localizable: false
+          -
+            handle: episode_duration
+            field:
+              type: text
+              localizable: false
+          -
+            handle: podcast_credits
+            field:
+              type: group
+              always_save: true
+              localizable: false
+              fields:
+                -
+                  handle: guest
+                  field:
+                    type: entries
+                    collections:
+                      - people
+          -
+            handle: source_item_id
+            field:
+              type: hidden
+              localizable: false
+          -
+            handle: source_speaker_names
+            field:
+              type: list
+              visibility: hidden
+              localizable: false
+          -
+            handle: source_speaker_slugs
+            field:
+              type: list
+              visibility: hidden
+              localizable: false
+  sidebar:
+    display: Sidebar
+    sections:
+      -
+        fields:
+          -
+            handle: slug
+            field:
+              type: slug
+              localizable: true
+              validate: 'max:200'
+          -
+            handle: date
+            field:
+              type: date
+              localizable: false

@@ -7,7 +7,7 @@ namespace UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk;
 use Carbon\CarbonImmutable;
 
 /**
- * One UAMS Health Talk episode as the DoctorPodcasting feed describes it (UAMS-Web/uams-statamic-archive#1803).
+ * One UAMS Health Talk episode as the podcast feed describes it (UAMS-Web/uams-statamic-archive#1803).
  *
  * Everything here is feed-owned: a sync writes these values over the entry's
  * copies on every change and never touches a field the feed does not supply.
