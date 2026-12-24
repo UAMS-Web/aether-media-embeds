@@ -110,8 +110,7 @@ class ServiceProvider extends AddonServiceProvider
     #[\Override]
     public function register(): void
     {
-        parent::register();
-
+        // The parent register() is empty, so there is nothing to call before binding
         $this->app->bind(HealthTalkClient::class, static fn (Application $app): HealthTalkClient => new HealthTalkClient(
             $app->make(HttpFactory::class),
             config()->string('uams_health_talk.source.feed_url'),
