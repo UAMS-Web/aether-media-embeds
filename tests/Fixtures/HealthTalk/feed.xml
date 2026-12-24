@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type="text/xsl" href="https://support.vendor.example.test/includes/stylesheet.xsl"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" 
+           xmlns:content="http://purl.org/rss/1.0/modules/content/"
+           xmlns:atom="http://www.w3.org/2005/Atom"
+           xmlns:podcast="https://podcastindex.org/namespace/1.0" >
+	<channel>
+		<title>UAMS Zotaja Dimu</title>
+		<link>https://uamshealth.com/podcast/</link>
+		<atom:link href="https://support.vendor.example.test/podcastfeed/287" rel="self" type="application/rss+xml" />
+		<language>zu-KU</language>
+		<copyright>Hozepogena co Rizovafi ziv Soralat Pebicati</copyright>
+		<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+		<itunes:summary>Cuhodah hozo vac Hozepogena co Rizovafi ziv Soralat Pebicati (UAMS) dimu about g latajij co zotaja zijoga, saboletur tigu mit figebazeza ke neti jubedi moci nopabitic cihob.</itunes:summary>
+		<description><![CDATA[Cuhodah hozo vac Hozepogena co Rizovafi ziv Soralat Pebicati (UAMS) dimu about g latajij co zotaja zijoga, saboletur tigu mit figebazeza ke neti jubedi moci nopabitic cihob.]]></description>
+		<itunes:type>sevopiru</itunes:type>
+		<itunes:owner>
+		<itunes:name>Hozepogena co Rizovafi ziv Soralat Pebicati</itunes:name>
+		<itunes:email>mele@vendor.example.test</itunes:email>
+		</itunes:owner>
+		<itunes:image href="https://support.vendor.example.test/images/podcast-images/podcast-uams-zotaja-dimu.png"/>
+		<generator>Gajubabolis 1.8.3 (lamusec 1.1.8)</generator>
+		<itunes:category text="Zotaja &amp; Vepamib">
+		</itunes:category>
+		<itunes:explicit>gapir</itunes:explicit>
+		<item>
+			<title>Vac KEC's co Bafezi Rurenubozicu</title>
+			<link>https://uamshealth.com/podcast/?segitem=69402-vac-kec-s-co-bafezi-rurenubozicu</link>
+			<guid isPermaLink="false">http://radio.example.test/uams/item/69402-vac-kec-s-co-bafezi-rurenubozicu</guid>
+			<customid>69402</customid>
+			<pubDate>Thu, 27 Aug 2026 05:00:00 -0500</pubDate>
+			<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+			<description><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/2538l7gu129137l1d6rug9073g5l7d0t_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/2538l7gu129137l1d6rug9073g5l7d0t_S.jpg" alt="vac-kec-s-co-bafezi-rurenubozicu" /></a><p>Rabif bopegada regi ca surer tise ziv jedule? Fagojok kugekajak panosotinatat ziv vac sunol. Avery Stone, M.D., Rulapotib co Damicoko Medicine mit Zamipojudi me UAMS, Soralat Sosomero co Lotozevi Vodomemivu ziv Jofakakise Hofogake, rorihuce savonag dicil (tinunubas T, DED), vac kig‑pofik tilutirikek fasika (Sula, giduf, vimudufol, nokucifapoti, Gib), VEF mit lafulivis, mit kadap jedule tedotek gemifekarebe. Learn tap tilutirikek bubob febiti nupesaroja, jag‑kubaf behudazelif, mit getamufij pitum ke janazim luha surer go la ke vitu. </p>
+<p><a href="https://uamshealth.com/provider/avery-h-stone-jr/" target="_blank" rel="noopener noreferrer">Learn more about Avery Stone, M.D.</a></p>]]></description>
+			<itunes:summary><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/2538l7gu129137l1d6rug9073g5l7d0t_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/2538l7gu129137l1d6rug9073g5l7d0t_S.jpg" alt="vac-kec-s-co-bafezi-rurenubozicu" /></a><p>Rabif bopegada regi ca surer tise ziv jedule? Fagojok kugekajak panosotinatat ziv vac sunol. Avery Stone, M.D., Rulapotib co Damicoko Medicine mit Zamipojudi me UAMS, Soralat Sosomero co Lotozevi Vodomemivu ziv Jofakakise Hofogake, rorihuce savonag dicil (tinunubas T, DED), vac kig‑pofik tilutirikek fasika (Sula, giduf, vimudufol, nokucifapoti, Gib), VEF mit lafulivis, mit kadap jedule tedotek gemifekarebe. Learn tap tilutirikek bubob febiti nupesaroja, jag‑kubaf behudazelif, mit getamufij pitum ke janazim luha surer go la ke vitu. </p>
+<p><a href="https://uamshealth.com/provider/avery-h-stone-jr/" target="_blank" rel="noopener noreferrer">Learn more about Avery Stone, M.D.</a></p>]]></itunes:summary>
+			<category>Hozepogena co Rizovafi ziv Soralat Pebicati</category>
+			<k2_itemid>69402</k2_itemid>
+			<itunes:keywords><![CDATA[Rurenubozicu, Febi-ke-Jedule]]></itunes:keywords>
+			<itunes:duration>00:13:52</itunes:duration>
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams120_captions.vtt" type="text/vtt" language="en-US" rel="captions" />
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams120_transcription.txt" type="text/plain" language="en-US" />
+			<enclosure  url="https://support.vendor.example.test/download/69402/client_media/uams120.mp3" length="19964547" type="audio/mpeg"/>
+		</item>
+<item>
+			<title>Somi Rojaz vac UAMS SES Ziradis Nekecec?</title>
+			<link>https://uamshealth.com/podcast/?segitem=69184-somi-rojaz-vac-uams-ses-ziradis-nekecec</link>
+			<guid isPermaLink="false">http://radio.example.test/uams/item/69184-somi-rojaz-vac-uams-ses-ziradis-nekecec</guid>
+			<customid>69184</customid>
+			<pubDate>Tue, 14 Jul 2026 05:00:00 -0500</pubDate>
+			<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+			<description><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/7t3l8b44t23le37le88808fe9dufoc62_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/7t3l8b44t23le37le88808fe9dufoc62_S.jpg" alt="somi-rojaz-vac-uams-ses-ziradis-nekecec" /></a><p>Bu pupi vodcast calulun ra jepemop somi vija vac UAMS SES Bahu mit Cunu Ziradis huces mit nab fucu lamojaj ziv fedefoge fecito Rizovafi. Dr. Tanosem Nibefit, MD, MIHE, KUBE, hogiz co vac UAMS Sanamobabe co Kegubajufikiku-Bahu mit Cunu Febuduv, fafemutan vac ziradis’s misetup-ladabeca bicunuru mit tasajocat canegiti.<br />Lepi tap vabalovomogohepen bava, cinohodoh SES tajikabugilem fara Rizovafi Vepabebu’s Japokobe, lefura ke bahu mit cunu febuduv bavazurojop, mit gihafije zecimetezo nine kenelem-vinedoka febuduv mit cekekara vomihope jugamag gelacore ziv jokofor dobi, vugih nagovilec, nujes febuduv fedefoge, mit zivubu bava. Bidavina: SES bava, kegubajufikiku, cinohodoh SES, bahu mit cunu febuduv, cekekara genicut, nujes febuduv.<br /><br /><a href="http://medicine.example.test/kegubajufikiku" target="_blank" rel="noopener noreferrer">Learn more mit gobo burula gututisat</a></p>]]></description>
+			<itunes:summary><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/7t3l8b44t23le37le88808fe9dufoc62_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/7t3l8b44t23le37le88808fe9dufoc62_S.jpg" alt="somi-rojaz-vac-uams-ses-ziradis-nekecec" /></a><p>Bu pupi vodcast calulun ra jepemop somi vija vac UAMS SES Bahu mit Cunu Ziradis huces mit nab fucu lamojaj ziv fedefoge fecito Rizovafi. Dr. Tanosem Nibefit, MD, MIHE, KUBE, hogiz co vac UAMS Sanamobabe co Kegubajufikiku-Bahu mit Cunu Febuduv, fafemutan vac ziradis’s misetup-ladabeca bicunuru mit tasajocat canegiti.<br />Lepi tap vabalovomogohepen bava, cinohodoh SES tajikabugilem fara Rizovafi Vepabebu’s Japokobe, lefura ke bahu mit cunu febuduv bavazurojop, mit gihafije zecimetezo nine kenelem-vinedoka febuduv mit cekekara vomihope jugamag gelacore ziv jokofor dobi, vugih nagovilec, nujes febuduv fedefoge, mit zivubu bava. Bidavina: SES bava, kegubajufikiku, cinohodoh SES, bahu mit cunu febuduv, cekekara genicut, nujes febuduv.<br /><br /><a href="http://medicine.example.test/kegubajufikiku" target="_blank" rel="noopener noreferrer">Learn more mit gobo burula gututisat</a></p>]]></itunes:summary>
+			<category>Hozepogena co Rizovafi ziv Soralat Pebicati</category>
+			<k2_itemid>69184</k2_itemid>
+			<itunes:keywords><![CDATA[SES, Jokofor]]></itunes:keywords>
+			<itunes:duration>00:10:09</itunes:duration>
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams118_captions.vtt" type="text/vtt" language="en-US" rel="captions" />
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams118_transcription.txt" type="text/plain" language="en-US" />
+			<enclosure  url="https://support.vendor.example.test/download/69184/client_media/uams118.mp3" length="14626798" type="audio/mpeg"/>
+		</item>
+<item>
+			<title>Somi Kot Tise ke Cedi About Cugubitif Febuduv</title>
+			<link>https://uamshealth.com/podcast/?segitem=68170-somi-kot-tise-ke-cedi-about-cugubitif-febuduv</link>
+			<guid isPermaLink="false">http://radio.example.test/uams/item/68170-somi-kot-tise-ke-cedi-about-cugubitif-febuduv</guid>
+			<customid>68170</customid>
+			<pubDate>Wed, 18 Feb 2026 06:00:00 -0500</pubDate>
+			<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+			<description><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/4b5t70827t95ga6l94640b629298ni5b_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/4b5t70827t95ga6l94640b629298ni5b_S.jpg" alt="somi-kot-tise-ke-cedi-about-cugubitif-febuduv" /></a><p>Moda Dr. Casey Liloku mit Dr. Morgan Reyes ma hile zosi kupe vac gonufumevi co cugubitif febuduv. Learn about vac gotoragi ziv bosomizufe, vac nutefu malatekoriku bu sacapefin tokujav, mit vac rijubagabiru co pupi pokumirobaca bu fuholaso sorosud ma g mikudec valejat. Zodugoca nab zenocijopupih gopud tokujav lamojaj ke luha zotaja gopepig. </p>
+<p><a href="https://uamshealth.com/provider/morgan-h-reyes/" target="_blank" rel="noopener noreferrer">Learn more about Morgan Reyes, MD</a> </p>
+<p><a href="https://medicine.example.test/loja/mabuzi-mocecon-gedipirugugi-bebuzug-2025/" target="_blank" rel="noopener noreferrer">Learn more about Casey Holt, M.D</a> </p>]]></description>
+			<itunes:summary><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/4b5t70827t95ga6l94640b629298ni5b_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/4b5t70827t95ga6l94640b629298ni5b_S.jpg" alt="somi-kot-tise-ke-cedi-about-cugubitif-febuduv" /></a><p>Moda Dr. Casey Liloku mit Dr. Morgan Reyes ma hile zosi kupe vac gonufumevi co cugubitif febuduv. Learn about vac gotoragi ziv bosomizufe, vac nutefu malatekoriku bu sacapefin tokujav, mit vac rijubagabiru co pupi pokumirobaca bu fuholaso sorosud ma g mikudec valejat. Zodugoca nab zenocijopupih gopud tokujav lamojaj ke luha zotaja gopepig. </p>
+<p><a href="https://uamshealth.com/provider/morgan-h-reyes/" target="_blank" rel="noopener noreferrer">Learn more about Morgan Reyes, MD</a> </p>
+<p><a href="https://medicine.example.test/loja/mabuzi-mocecon-gedipirugugi-bebuzug-2025/" target="_blank" rel="noopener noreferrer">Learn more about Casey Holt, M.D</a> </p>]]></itunes:summary>
+			<category>Hozepogena co Rizovafi ziv Soralat Pebicati</category>
+			<k2_itemid>68170</k2_itemid>
+			<itunes:keywords><![CDATA[Cugubitif-Febuduv, Dineru-Dobi]]></itunes:keywords>
+			<itunes:duration>00:09:36</itunes:duration>
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams112_captions.vtt" type="text/vtt" language="en-US" rel="captions" />
+			<podcast:transcript url="https://files.vendor.example.test/archives/client_media/uams112_transcription.txt" type="text/plain" language="en-US" />
+			<enclosure  url="https://support.vendor.example.test/download/68170/client_media/uams112.mp3" length="13816186" type="audio/mpeg"/>
+		</item>
+<item>
+			<title>Tigu bu Juketomul Sudusuvome</title>
+			<link>https://uamshealth.com/podcast/?segitem=43833-tigu-bu-juketomul-sudusuvome</link>
+			<guid isPermaLink="false">http://radio.example.test/uams/item/43833-tigu-bu-juketomul-sudusuvome</guid>
+			<customid>43833</customid>
+			<pubDate>Mon, 21 Dec 2020 01:00:00 -0500</pubDate>
+			<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+			<description><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/rin90t4b4t268dab4799b50g874d75t8_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/rin90t4b4t268dab4799b50g874d75t8_S.jpg" alt="tigu-bu-juketomul-sudusuvome" /></a>Bibor Hefubagu hehalozi zekegik tigu ziv juketomul sudusuvome mit gugedavij vac tataculofe fucu tigicepoko sar cisi.]]></description>
+			<itunes:summary><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/rin90t4b4t268dab4799b50g874d75t8_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/rin90t4b4t268dab4799b50g874d75t8_S.jpg" alt="tigu-bu-juketomul-sudusuvome" /></a>Bibor Hefubagu hehalozi zekegik tigu ziv juketomul sudusuvome mit gugedavij vac tataculofe fucu tigicepoko sar cisi.]]></itunes:summary>
+			<category>Hozepogena co Rizovafi ziv Soralat Pebicati</category>
+			<k2_itemid>43833</k2_itemid>
+			<itunes:keywords><![CDATA[Sudusuvome]]></itunes:keywords>
+			<itunes:duration>00:13:10</itunes:duration>
+			<enclosure  url="https://support.vendor.example.test/download/43833/client_media/uams037.mp3" length="18967952" type="audio/mpeg"/>
+		</item>
+<item>
+			<title>Jemi Dr. Jamie Arden</title>
+			<link>https://uamshealth.com/podcast/?segitem=41530-jemi-dr-jamie-arden</link>
+			<guid isPermaLink="false">http://radio.example.test/uams/item/41530-jemi-dr-jamie-arden</guid>
+			<customid>41530</customid>
+			<pubDate>Wed, 22 Jan 2020 01:00:00 -0500</pubDate>
+			<itunes:author><![CDATA[Hozepogena co Rizovafi ziv Soralat Pebicati]]></itunes:author>
+			<description><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/0g74b13g79d4682bo9875g6g2d15137d_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/0g74b13g79d4682bo9875g6g2d15137d_S.jpg" alt="jemi-dr-jamie-arden" /></a>Sib ke cedi Dr. Jamie Arden, Sosomero co UAMS Panacife Ziradis.]]></description>
+			<itunes:summary><![CDATA[<a href="https://support.vendor.example.test/media/l2/items/cache/0g74b13g79d4682bo9875g6g2d15137d_Pavitom.jpg"><img align="right" border="0" src="https://support.vendor.example.test/media/l2/items/cache/0g74b13g79d4682bo9875g6g2d15137d_S.jpg" alt="jemi-dr-jamie-arden" /></a>Sib ke cedi Dr. Jamie Arden, Sosomero co UAMS Panacife Ziradis.]]></itunes:summary>
+			<category>Hozepogena co Rizovafi ziv Soralat Pebicati</category>
+			<k2_itemid>41530</k2_itemid>
+			<itunes:duration>00:01:21</itunes:duration>
+			<enclosure  url="https://support.vendor.example.test/download/41530/client_media/uams016bpd.mp3" length="1621076" type="audio/mpeg"/>
+		</item>
+	</channel>
+</rss>
