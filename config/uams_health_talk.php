@@ -13,12 +13,34 @@ declare(strict_types=1);
 | keeps overriding it, because the host's values win the merge.
 |
 | A host file replaces a top-level key whole: a host `source` array is used
-| as it stands, not merged with this one. Settings for the later slices
-| arrive with the code that reads them.
+| as it stands, not merged with this one.
 |
 */
 
 return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Scheduled sync
+    |--------------------------------------------------------------------------
+    |
+    | `podcasts:sync-health-talk` reconciles the `audio` entries with the feed:
+    | new episodes are created, changed ones updated, withdrawn ones unpublished
+    | and returned ones re-published. The add-on schedules the same sync as a
+    | job, daily by default, because a withdrawn clinician's episode should come
+    | down within a day and the series publishes roughly monthly.
+    |
+    | - `enabled` (`HEALTH_TALK_SYNC_ENABLED`): lets an environment carry the
+    |   code without the schedule. The schedule is also left off while
+    |   `source.feed_url` is unset, since every run would fail.
+    | - `cron` (`HEALTH_TALK_SYNC_CRON`): when it runs.
+    |
+    */
+
+    'schedule' => [
+        'enabled' => (bool) env('HEALTH_TALK_SYNC_ENABLED', true),
+        'cron' => (string) env('HEALTH_TALK_SYNC_CRON', '30 4 * * *'),
+    ],
 
     /*
     |--------------------------------------------------------------------------
@@ -51,5 +73,55 @@ return [
         'pause_ms' => (int) env('HEALTH_TALK_PAUSE_MS', 500),
         'audio_url_prefix' => (string) env('HEALTH_TALK_AUDIO_URL_PREFIX', ''),
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Destination
+    |--------------------------------------------------------------------------
+    |
+    | Where episodes are stored: entries of this collection and blueprint, on
+    | this site, in this term of this taxonomy. The defaults are the UAMS
+    | site's `clinical_resources` `audio` entries on the `health` site, in the
+    | `uams-health-talk` `audio_series` term. The add-on creates none of them.
+    |
+    */
+
+    'destination' => [
+        'collection' => 'clinical_resources',
+        'blueprint' => 'audio',
+        'site' => 'health',
+        'taxonomy' => 'audio_series',
+        'series' => 'uams-health-talk',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Speaker mapping
+    |--------------------------------------------------------------------------
+    |
+    | The global set whose replicator maps a raw feed speaker string to a
+    | `people` entry, or to "no entry expected". The sync adds a row for every
+    | speaker it cannot resolve, so the backlog maintains itself. The add-on
+    | serves the set's blueprint while the host has none of its own.
+    |
+    */
+
+    'speaker_mappings' => [
+        'global' => 'podcast_speaker_mappings',
+        'site' => 'default',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Reconciliation safety
+    |--------------------------------------------------------------------------
+    |
+    | A run that would unpublish more than this many entries aborts and reports
+    | rather than proceeding. Withdrawals happen one clinician at a time, so a
+    | larger drop is far more likely a truncated or broken feed.
+    |
+    */
+
+    'max_unpublish_per_run' => (int) env('HEALTH_TALK_MAX_UNPUBLISH', 5),
 
 ];

@@ -1,0 +1,369 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Support\Facades\Event;
+use PHPUnit\Framework\Assert;
+use Statamic\Entries\Collection as StatamicCollection;
+use Statamic\Entries\Entry as StatamicEntry;
+use Statamic\Events\GlobalVariablesSaved;
+use Statamic\Facades\Collection;
+use Statamic\Facades\Entry;
+use Statamic\Facades\GlobalSet;
+use Statamic\Globals\GlobalSet as StatamicGlobalSet;
+use Statamic\Globals\Variables;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeaker;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
+use UAMSWeb\Aether\MediaEmbeds\Tests\Support\IsolatesStache;
+
+uses(IsolatesStache::class);
+
+/**
+ * UAMS-Web/uams-statamic#921: pins `HealthTalkSpeakerMappings`, which resolves UAMS Health Talk speakers to `people`
+ * entries (UAMS-Web/uams-statamic-archive#1803): the order a speaker resolves in, how the global set's rows are read
+ * and cached, and the unmapped rows the sync appends for speakers nobody has mapped yet.
+ *
+ * @command  vendor/bin/pest tests/Integration/Podcasts/HealthTalkSpeakerMappingsTest.php
+ */
+const HEALTH_TALK_MAPPINGS_GLOBAL = 'podcast_speaker_mappings';
+
+beforeEach(function (): void {
+    foreach (['people', 'clinical_resources'] as $handle) {
+        $collection = Collection::make($handle);
+        Assert::assertInstanceOf(StatamicCollection::class, $collection);
+        $collection->sites(['default']);
+        $collection->save();
+    }
+
+    $set = GlobalSet::make(HEALTH_TALK_MAPPINGS_GLOBAL);
+    Assert::assertInstanceOf(StatamicGlobalSet::class, $set);
+    $set->title('Podcast Speaker Mappings');
+    $set->sites(['default' => null]);
+    $set->save();
+
+    storeHealthTalkMappingRows([]);
+
+    saveHealthTalkMappingEntry('people', 'person-a', 'a-person');
+});
+
+/**
+ * A mappings instance over the test global set, for the default site unless another is named.
+ */
+function healthTalkMappings(string $site = 'default', string $global = HEALTH_TALK_MAPPINGS_GLOBAL): HealthTalkSpeakerMappings
+{
+    return new HealthTalkSpeakerMappings($global, $site);
+}
+
+/**
+ * The mapping global's values for the default site.
+ */
+function healthTalkMappingValues(): Variables
+{
+    $set = GlobalSet::findByHandle(HEALTH_TALK_MAPPINGS_GLOBAL);
+    Assert::assertInstanceOf(StatamicGlobalSet::class, $set);
+    $variables = $set->in('default');
+    Assert::assertInstanceOf(Variables::class, $variables);
+
+    return $variables;
+}
+
+/**
+ * Replace the stored rows with these, exactly as given.
+ *
+ * @param  array<array-key, mixed>  $rows
+ */
+function storeHealthTalkMappingRows(array $rows): void
+{
+    $set = GlobalSet::findByHandle(HEALTH_TALK_MAPPINGS_GLOBAL);
+    Assert::assertInstanceOf(StatamicGlobalSet::class, $set);
+    $variables = $set->in('default') ?? $set->makeLocalization('default');
+    Assert::assertInstanceOf(Variables::class, $variables);
+    $variables->data([HealthTalkSpeakerMappings::FIELD => $rows]);
+    $variables->save();
+}
+
+/**
+ * A stored row in the shape the control panel saves.
+ *
+ * @return array<string, mixed>
+ */
+function healthTalkMappingRow(mixed $speaker, mixed $disposition, mixed $person = null): array
+{
+    return [
+        'id' => 'row'.substr(md5(serialize([$speaker, $disposition, $person])), 0, 5),
+        'type' => HealthTalkSpeakerMappings::SET,
+        'enabled' => true,
+        'speaker' => $speaker,
+        'disposition' => $disposition,
+        'person' => $person,
+    ];
+}
+
+function saveHealthTalkMappingEntry(string $collection, string $id, string $slug): StatamicEntry
+{
+    $entry = Entry::make();
+    Assert::assertInstanceOf(StatamicEntry::class, $entry);
+    $entry->collection($collection);
+    $entry->locale('default');
+    $entry->id($id);
+    $entry->slug($slug);
+    $entry->data(['title' => $slug]);
+    $entry->saveQuietly();
+
+    return $entry;
+}
+
+/**
+ * The stored rows, as saved.
+ *
+ * @return array<array-key, mixed>
+ */
+function storedHealthTalkMappingRows(): array
+{
+    $rows = healthTalkMappingValues()->get(HealthTalkSpeakerMappings::FIELD);
+
+    return is_array($rows) ? $rows : [];
+}
+
+/**
+ * How many times the mapping global's values were saved while the callback ran.
+ */
+function healthTalkMappingSavesDuring(Closure $callback): int
+{
+    $saves = 0;
+    Event::listen(GlobalVariablesSaved::class, function () use (&$saves): void {
+        $saves++;
+    });
+
+    $callback();
+
+    return $saves;
+}
+
+it('resolves a speaker mapped to no entry, before any provider link', function (): void {
+    storeHealthTalkMappingRows([healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::NO_ENTRY, 'person' => null]);
+});
+
+it('resolves a speaker mapped to a person, read from the relationship list', function (): void {
+    storeHealthTalkMappingRows([healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', null)))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a']);
+});
+
+it('resolves a speaker by the provider slug the page links when no row maps it', function (): void {
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a']);
+});
+
+it('leaves a speaker unresolved with no row and no matching slug', function (?string $slug): void {
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', $slug)))
+        ->toBe(['status' => 'unresolved', 'person' => null]);
+})->with([
+    'no slug' => [null],
+    'a slug no person has' => ['someone-else'],
+]);
+
+it('falls through to the slug when the mapped person is not a people entry', function (mixed $person): void {
+    saveHealthTalkMappingEntry('clinical_resources', 'episode-1', 'episode-1');
+
+    storeHealthTalkMappingRows([healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::PERSON, $person)]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a'])
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', null)))
+        ->toBe(['status' => 'unresolved', 'person' => null]);
+})->with([
+    'missing' => [['person-gone']],
+    'in another collection' => [['episode-1']],
+    'empty' => [['']],
+    'not a string' => [[5]],
+]);
+
+it('resolves no slug to an entry of another collection', function (): void {
+    saveHealthTalkMappingEntry('clinical_resources', 'episode-1', 'episode-slug');
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'episode-slug')))
+        ->toBe(['status' => 'unresolved', 'person' => null]);
+});
+
+it('looks a slug up once per instance', function (): void {
+    $mappings = healthTalkMappings();
+
+    expect($mappings->resolve(new HealthTalkSpeaker('A Person', 'a-person'))['person'])->toBe('person-a');
+
+    $person = Entry::find('person-a');
+    Assert::assertInstanceOf(StatamicEntry::class, $person);
+    $person->delete();
+
+    expect($mappings->resolve(new HealthTalkSpeaker('B Person', 'a-person'))['person'])->toBe('person-a')
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('B Person', 'a-person'))['person'])->toBeNull();
+});
+
+it('reads the rows once per instance', function (): void {
+    $mappings = healthTalkMappings();
+
+    expect($mappings->resolve(new HealthTalkSpeaker('A Person', null))['status'])->toBe('unresolved');
+
+    storeHealthTalkMappingRows([healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    expect($mappings->resolve(new HealthTalkSpeaker('A Person', null))['status'])->toBe('unresolved')
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', null))['status'])->toBe(HealthTalkSpeakerMappings::NO_ENTRY);
+});
+
+it('skips a malformed row and reads the rows after it', function (mixed $row): void {
+    storeHealthTalkMappingRows([$row, healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', null))['status'])->toBe(HealthTalkSpeakerMappings::NO_ENTRY)
+        ->and(healthTalkMappings()->unmappedSpeakers())->toBe([]);
+})->with([
+    'not an array' => ['A Person'],
+    'speaker not a string' => [healthTalkMappingRow(7, HealthTalkSpeakerMappings::UNMAPPED)],
+    'speaker empty' => [healthTalkMappingRow('', HealthTalkSpeakerMappings::UNMAPPED)],
+    'speaker only spaces' => [healthTalkMappingRow('   ', HealthTalkSpeakerMappings::UNMAPPED)],
+]);
+
+it('matches a row by its speaker trimmed', function (): void {
+    storeHealthTalkMappingRows([healthTalkMappingRow('  A Person ', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person'))['status'])->toBe(HealthTalkSpeakerMappings::NO_ENTRY);
+});
+
+it('reads a disposition it does not know, strictly, as unmapped', function (mixed $disposition): void {
+    storeHealthTalkMappingRows([healthTalkMappingRow('A Person', $disposition, ['person-a'])]);
+
+    expect(healthTalkMappings()->unmappedSpeakers())->toBe(['A Person'])
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', null))['status'])->toBe('unresolved');
+})->with([
+    'true' => [true],
+    'missing' => [null],
+    'unknown' => ['maybe'],
+]);
+
+it('lists the unmapped speakers as strings', function (): void {
+    storeHealthTalkMappingRows([
+        healthTalkMappingRow('2024', HealthTalkSpeakerMappings::UNMAPPED),
+        healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY),
+        healthTalkMappingRow('B Person', HealthTalkSpeakerMappings::UNMAPPED),
+    ]);
+
+    expect(healthTalkMappings()->unmappedSpeakers())->toBe(['2024', 'B Person']);
+});
+
+it('appends one unmapped row for each new speaker and saves once', function (): void {
+    $existing = healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY);
+    storeHealthTalkMappingRows([$existing]);
+    $mappings = healthTalkMappings();
+    $added = null;
+
+    $saves = healthTalkMappingSavesDuring(function () use ($mappings, &$added): void {
+        $added = $mappings->recordUnmapped(['A Person', 'B Person', 'B Person', 'C Person']);
+    });
+
+    $rows = storedHealthTalkMappingRows();
+    $appended = [];
+
+    foreach (array_slice($rows, 1) as $row) {
+        Assert::assertIsArray($row);
+        Assert::assertIsString($row['id']);
+        $appended[] = [...$row, 'id' => strlen($row['id'])];
+    }
+
+    expect($added)->toBe(2)
+        ->and($saves)->toBe(1)
+        ->and(array_is_list($rows))->toBeTrue()
+        ->and($rows[0])->toBe($existing)
+        ->and($appended)->toBe([
+            ['id' => 8, 'type' => HealthTalkSpeakerMappings::SET, 'enabled' => true, 'speaker' => 'B Person', 'disposition' => HealthTalkSpeakerMappings::UNMAPPED, 'person' => null],
+            ['id' => 8, 'type' => HealthTalkSpeakerMappings::SET, 'enabled' => true, 'speaker' => 'C Person', 'disposition' => HealthTalkSpeakerMappings::UNMAPPED, 'person' => null],
+        ])
+        ->and($mappings->unmappedSpeakers())->toBe(['B Person', 'C Person']);
+});
+
+it('stores the rows as a list when they were saved with keys', function (): void {
+    storeHealthTalkMappingRows(['first' => healthTalkMappingRow('A Person', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    healthTalkMappings()->recordUnmapped(['B Person']);
+
+    expect(array_column(storedHealthTalkMappingRows(), 'speaker'))->toBe(['A Person', 'B Person'])
+        ->and(array_is_list(storedHealthTalkMappingRows()))->toBeTrue();
+});
+
+it('adds no row and saves nothing when every speaker has a row', function (): void {
+    storeHealthTalkMappingRows([
+        healthTalkMappingRow('2024', HealthTalkSpeakerMappings::NO_ENTRY),
+        healthTalkMappingRow('10', HealthTalkSpeakerMappings::NO_ENTRY),
+    ]);
+    $added = null;
+
+    $saves = healthTalkMappingSavesDuring(function () use (&$added): void {
+        $added = healthTalkMappings()->recordUnmapped(['2024', '2024']);
+    });
+
+    expect($added)->toBe(0)
+        ->and($saves)->toBe(0)
+        ->and(count(storedHealthTalkMappingRows()))->toBe(2);
+});
+
+it('compares speakers strictly, so a numeric spelling is a new speaker', function (): void {
+    storeHealthTalkMappingRows([healthTalkMappingRow('10', HealthTalkSpeakerMappings::NO_ENTRY)]);
+
+    expect(healthTalkMappings()->recordUnmapped(['1e1']))->toBe(1)
+        ->and(array_column(storedHealthTalkMappingRows(), 'speaker'))->toBe(['10', '1e1']);
+});
+
+it('reports the set missing and changes nothing without it', function (string $site, string $global): void {
+    $mappings = healthTalkMappings($site, $global);
+
+    expect($mappings->exists())->toBeFalse()
+        ->and($mappings->editUrl())->toBeNull()
+        ->and($mappings->unmappedSpeakers())->toBe([])
+        ->and($mappings->resolve(new HealthTalkSpeaker('A Person', null)))->toBe(['status' => 'unresolved', 'person' => null])
+        ->and($mappings->recordUnmapped(['A Person']))->toBe(0);
+})->with([
+    'no such global' => ['default', 'no_such_global'],
+    'a site the global is not on' => ['health', HEALTH_TALK_MAPPINGS_GLOBAL],
+]);
+
+it('gives the control-panel edit URL when the set exists', function (): void {
+    $mappings = healthTalkMappings();
+
+    expect($mappings->exists())->toBeTrue()
+        ->and($mappings->editUrl())->toBe(healthTalkMappingValues()->editUrl())
+        ->and($mappings->editUrl())->toContain(HEALTH_TALK_MAPPINGS_GLOBAL);
+});
+
+it('reads the people collection from people.collection, by slug and by mapping', function (): void {
+    // People in a collection the host has configured under another handle
+    $collection = Collection::make('staff');
+    Assert::assertInstanceOf(StatamicCollection::class, $collection);
+    $collection->sites(['default']);
+    $collection->save();
+    saveHealthTalkMappingEntry('staff', 'staff-a', 'a-staff-member');
+    config()->set('people.collection', 'staff');
+
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['staff-a'])]);
+
+    // Expect a staff entry found by slug and accepted by a mapping, and a `people` entry by neither
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Linked', 'a-staff-member')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'staff-a'])
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', null)))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'staff-a'])
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('Other', 'a-person')))
+        ->toBe(['status' => 'unresolved', 'person' => null]);
+});
+
+it('reads the people collection as people while people.collection is unusable', function (mixed $handle): void {
+    // `uams-web/aether-people` is not installed here, so the key is set only by the dataset
+    config()->set('people.collection', $handle);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a']);
+})->with([
+    'unset' => [null],
+    'empty' => [''],
+    'not a string' => [['people']],
+]);

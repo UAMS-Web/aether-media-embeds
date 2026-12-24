@@ -4,11 +4,20 @@ declare(strict_types=1);
 
 namespace UAMSWeb\Aether\MediaEmbeds;
 
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Psr\Log\LoggerInterface;
+use Statamic\Facades\YAML;
+use Statamic\Fields\Blueprint;
+use Statamic\Fields\BlueprintRepository;
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\MediaEmbeds\Jobs\SyncHealthTalkEpisodes;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkClient;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkFeedParser;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkItemPageParser;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticAudioUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticVideoUrl;
@@ -21,14 +30,12 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  * Service provider for the add-on.
  *
  * The host application discovers it through `extra.laravel.providers` in
- * `composer.json`. The UAMS Health Talk feed client and parser are bound in
- * `register()` from `config/uams_health_talk.php`, the validation rules are
- * registered in `boot()`, and the `box_mime` modifier is loaded from
+ * `composer.json`. The UAMS Health Talk sync and its collaborators are bound in
+ * `register()` from `config/uams_health_talk.php`, its command is loaded from
+ * `src/Console/Commands` by `AddonServiceProvider`, and its job is scheduled and
+ * the speaker mappings' global blueprint served in `bootAddon()`. The validation rules
+ * are registered in `boot()`, and the `box_mime` modifier is loaded from
  * `src/Modifiers` by `AddonServiceProvider`.
- * Later slices register their work through the hooks `AddonServiceProvider`
- * already provides: the `$tags` and `$commands` properties, `schedule()` for the
- * episode sync, `$routes` for the Control Panel route, and `bootAddon()` for the
- * permission, which needs Statamic booted first.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -101,11 +108,11 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
-     * Bind the UAMS Health Talk feed client and parser to their configuration.
+     * Bind the UAMS Health Talk sync and its collaborators to their configuration.
      *
-     * Each binding reads `uams_health_talk.source` when it is resolved, so it
-     * sees the host's merged values. `HealthTalkItemPageParser` takes no
-     * settings and resolves without a binding.
+     * Each binding reads `uams_health_talk` when it is resolved, so it sees the
+     * host's merged values. `HealthTalkItemPageParser` takes no settings and
+     * resolves without a binding.
      */
     #[\Override]
     public function register(): void
@@ -120,6 +127,27 @@ class ServiceProvider extends AddonServiceProvider
 
         $this->app->bind(HealthTalkFeedParser::class, static fn (): HealthTalkFeedParser => new HealthTalkFeedParser(
             config()->string('uams_health_talk.source.audio_url_prefix')
+        ));
+
+        $this->app->bind(HealthTalkSpeakerMappings::class, static fn (): HealthTalkSpeakerMappings => new HealthTalkSpeakerMappings(
+            config()->string('uams_health_talk.speaker_mappings.global'),
+            config()->string('uams_health_talk.speaker_mappings.site')
+        ));
+
+        $this->app->bind(HealthTalkEpisodeSync::class, static fn (Application $app): HealthTalkEpisodeSync => new HealthTalkEpisodeSync(
+            $app->make(HealthTalkClient::class),
+            $app->make(HealthTalkFeedParser::class),
+            $app->make(HealthTalkItemPageParser::class),
+            $app->make(HealthTalkSpeakerMappings::class),
+            $app->make(LoggerInterface::class),
+            [
+                'collection' => config()->string('uams_health_talk.destination.collection'),
+                'blueprint' => config()->string('uams_health_talk.destination.blueprint'),
+                'site' => config()->string('uams_health_talk.destination.site'),
+                'series' => config()->string('uams_health_talk.destination.series'),
+            ],
+            config()->integer('uams_health_talk.max_unpublish_per_run'),
+            config()->integer('uams_health_talk.source.pause_ms')
         ));
     }
 
@@ -152,6 +180,60 @@ class ServiceProvider extends AddonServiceProvider
     public function bootAddon(): void
     {
         $this->loadValidationMessages();
+        $this->provideSpeakerMappingsBlueprint();
+
+        // The schedule is only built for the console, as AddonServiceProvider's own schedule() is
+        if ($this->app->runningInConsole()) {
+            $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+                self::scheduleSync($schedule);
+            });
+        }
+    }
+
+    /**
+     * Schedule the UAMS Health Talk sync job.
+     *
+     * It is scheduled here rather than in `schedule()`, which `AddonServiceProvider`
+     * calls before it merges the add-on's config, so `uams_health_talk` would not
+     * be readable yet. It is scheduled only while `uams_health_talk.schedule.enabled`
+     * is true and the feed address is set, at `uams_health_talk.schedule.cron`.
+     *
+     * @param  Schedule  $schedule  The application's schedule.
+     */
+    public static function scheduleSync(Schedule $schedule): void
+    {
+        // An unset feed would fail every run, so it schedules nothing
+        if (! config()->boolean('uams_health_talk.schedule.enabled') || \trim(config()->string('uams_health_talk.source.feed_url')) === '') {
+            return;
+        }
+
+        $schedule->job(new SyncHealthTalkEpisodes)->cron(config()->string('uams_health_talk.schedule.cron'));
+    }
+
+    /**
+     * Serve the speaker mappings global set's blueprint from this package when the
+     * host has none of its own.
+     *
+     * Statamic looks a global set's blueprint up only in the host's blueprint
+     * directory, as `globals/<handle>.yaml`, so an add-on namespace cannot serve it.
+     * A fallback can: Statamic uses it only when that file is absent, so a host
+     * that keeps or saves its own copy, as the Control Panel's blueprint editor
+     * does, overrides this one. It is registered under the configured handle.
+     */
+    private function provideSpeakerMappingsBlueprint(): void
+    {
+        $path = __DIR__.'/../resources/blueprints/globals/podcast_speaker_mappings.yaml';
+
+        // Resolved as the concrete repository, whose setFallback() declares its Closure parameter
+        $this->app->make(BlueprintRepository::class)->setFallback(
+            'globals.'.config()->string('uams_health_talk.speaker_mappings.global'),
+            static function () use ($path): Blueprint {
+                $blueprint = new Blueprint;
+                $blueprint->setContents(YAML::file($path)->parse());
+
+                return $blueprint;
+            },
+        );
     }
 
     /**
