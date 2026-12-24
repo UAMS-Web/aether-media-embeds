@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Psr\Log\LoggerInterface;
+use Statamic\Facades\Permission;
 use Statamic\Facades\YAML;
 use Statamic\Fields\Blueprint;
 use Statamic\Fields\BlueprintRepository;
@@ -33,9 +34,12 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  * `composer.json`. The UAMS Health Talk sync and its collaborators are bound in
  * `register()` from `config/uams_health_talk.php`, its command is loaded from
  * `src/Console/Commands` by `AddonServiceProvider`, and its job is scheduled and
- * the speaker mappings' global blueprint served in `bootAddon()`. The validation rules
- * are registered in `boot()`, and the `box_mime` modifier is loaded from
- * `src/Modifiers` by `AddonServiceProvider`.
+ * the speaker mappings' global blueprint served in `bootAddon()`, where the
+ * permission to run the sync from the Control Panel is registered too. Its
+ * dashboard widget is loaded from `src/Widgets`, its view from `resources/views`
+ * and its Control Panel route from `routes/cp.php`, all by `AddonServiceProvider`.
+ * The validation rules are registered in `boot()`, and the `box_mime` modifier is
+ * loaded from `src/Modifiers` by `AddonServiceProvider`.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -75,6 +79,13 @@ class ServiceProvider extends AddonServiceProvider
         'vimeo_url' => [VimeoUrl::class, 'Vimeo URL'],
         'youtube_url' => [YouTubeUrl::class, 'YouTube URL'],
     ];
+
+    /**
+     * The permission required to run the UAMS Health Talk sync from the Control
+     * Panel. It is the handle the UAMS site registered, so a role that already
+     * grants it keeps the grant.
+     */
+    public const string HEALTH_TALK_SYNC_PERMISSION = 'run uams health talk sync';
 
     /**
      * The config handles merged from this package's `config/` directory besides
@@ -181,6 +192,7 @@ class ServiceProvider extends AddonServiceProvider
     {
         $this->loadValidationMessages();
         $this->provideSpeakerMappingsBlueprint();
+        self::registerSyncPermission();
 
         // The schedule is only built for the console, as AddonServiceProvider's own schedule() is
         if ($this->app->runningInConsole()) {
@@ -208,6 +220,24 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         $schedule->job(new SyncHealthTalkEpisodes)->cron(config()->string('uams_health_talk.schedule.cron'));
+    }
+
+    /**
+     * Register the permission to run the UAMS Health Talk sync, in the `podcasts`
+     * group, under the handle and group the UAMS site used.
+     *
+     * It is registered through `Permission::extend()`, which Statamic runs when it
+     * builds its permission list, so the group and the permission are added with
+     * Statamic's own rather than before them.
+     */
+    private static function registerSyncPermission(): void
+    {
+        Permission::extend(static function (): void {
+            Permission::group('podcasts', 'Podcasts', static function (): void {
+                Permission::register(self::HEALTH_TALK_SYNC_PERMISSION)
+                    ->label(__('Run the UAMS Health Talk sync'));
+            });
+        });
     }
 
     /**
