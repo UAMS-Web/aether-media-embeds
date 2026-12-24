@@ -66,6 +66,25 @@ it('keeps a message the host already defines', function (): void {
     expect(__('statamic::validation.url_video.vimeo'))->toBe('Host message.');
 });
 
+it('adds the English message when the host defines the key only in its fallback locale', function (): void {
+    // Forget the loaded lines, and give the host a fallback locale that alone defines the key
+    $translator = app('translator');
+    $translator->setLoaded([]);
+    $translator->setFallback('xx');
+    $translator->addLines(['validation.url_video.vimeo' => 'Fallback message.'], 'xx', 'statamic');
+
+    // Load the add-on's messages again
+    $provider = app()->getProvider(ServiceProvider::class);
+    if (! $provider instanceof ServiceProvider) {
+        throw new LogicException('The add-on provider is not registered.');
+    }
+
+    (fn () => $this->loadValidationMessages())->call($provider);
+
+    // Expect the English line to be the add-on's, not the fallback locale's
+    expect(__('statamic::validation.url_video.vimeo', [], 'en'))->toStartWith('The value must be a valid Vimeo video URL');
+});
+
 it("lets a host registration of the same name replace the add-on's without an error", function (): void {
     // Register a host rule under a name the add-on registered
     Validator::extend('youtube_url', fn (): bool => false);
