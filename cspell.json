@@ -26,10 +26,27 @@
                 "docs/specs/uams-health-talk-podcast.md",
                 "src/Podcasts/HealthTalk/**",
                 "tests/Integration/Podcasts/**",
+                "tests/Support/HealthTalkSyncHarness.php",
                 "tests/Unit/Podcasts/**"
             ],
             "words": ["customid", "segitem", "transcriptbox", "uamsweb"]
         },
+        // Statamic's Bard field converts through its Augmentor class and renderHtmlToProsemirror()
+        // method, and its editor names a button strikethrough: names the code and the fixture
+        // blueprint cannot reword. The fixture blueprint also names `uamsweb` fieldset handles.
+        {
+            "filename": [
+                "src/Podcasts/HealthTalk/**",
+                "tests/Integration/Podcasts/**",
+                "tests/Fixtures/HealthTalk/blueprints/**"
+            ],
+            "words": ["Augmentor", "prosemirror", "strikethrough", "uamsweb"]
+        },
+        // Statamic's own term for its fieldset files, in the Stache isolation helper copied from
+        // UAMS-Web/aether-redirects, where `Fieldset::directory()` is what it moves.
+        { "filename": "tests/Support/StacheIsolation.php", "words": ["fieldsets"] },
+        // Synthetic speaker names and slugs the fixture item pages carry, which the sync test asserts.
+        { "filename": ["tests/Integration/Podcasts/HealthTalkEpisodeSync*Test.php", "tests/Support/HealthTalkSyncHarness.php"], "words": ["Bibor", "Hefubagu", "Tanosem", "Nibefit"] },
         // A made-up non-ASCII name the parser test keeps intact.
         { "filename": "tests/Unit/Podcasts/HealthTalkParsersTest.php", "words": ["Renée"] }
     ],
