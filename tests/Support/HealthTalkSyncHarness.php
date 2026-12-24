@@ -15,6 +15,7 @@ use Statamic\Facades\Collection;
 use Statamic\Facades\Entry;
 use Statamic\Facades\GlobalSet;
 use Statamic\Facades\Site;
+use Statamic\Facades\YAML;
 use Statamic\Fields\Blueprint;
 use Statamic\Globals\GlobalSet as StatamicGlobalSet;
 use Statamic\Globals\Variables;
@@ -254,6 +255,23 @@ function healthTalkRequiredEntry(string $sourceId): StatamicEntry
     Assert::assertInstanceOf(StatamicEntry::class, $entry, "No entry for source item {$sourceId}.");
 
     return $entry;
+}
+
+/**
+ * An episode's data as its file stores it.
+ *
+ * A query returns the very object the sync changed in memory, so a change the
+ * sync never saved still reads as made; the file shows only what was saved.
+ *
+ * @return array<array-key, mixed>
+ */
+function healthTalkStored(string $sourceId): array
+{
+    $path = healthTalkRequiredEntry($sourceId)->path();
+    Assert::assertIsString($path);
+    Assert::assertFileExists($path);
+
+    return YAML::file($path)->parse();
 }
 
 function healthTalkEntryCount(): int

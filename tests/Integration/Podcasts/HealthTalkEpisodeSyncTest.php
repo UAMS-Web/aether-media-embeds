@@ -184,7 +184,8 @@ it('updates changed feed metadata in place without clobbering fields the feed do
         ->and($updated->get('episode_duration'))->toBe('00:12:34')
         ->and($updated->get('podcast_credits'))->toBe(['guest' => ['person-stone'], 'host' => ['person-nibefit']])
         ->and($updated->get('related_resources_note'))->toBe('kept')
-        ->and(array_column(healthTalkSegments($updated), 'type'))->toBe(['remote_audio', 'youtube']);
+        ->and(array_column(healthTalkSegments($updated), 'type'))->toBe(['remote_audio', 'youtube'])
+        ->and(healthTalkStored('69402'))->toMatchArray(['title' => 'A retitled episode', 'episode_duration' => '00:12:34']);
 });
 
 it('unpublishes a withdrawn episode, keeping it whole, and republishes it when it returns', function (): void {
@@ -198,6 +199,7 @@ it('unpublishes a withdrawn episode, keeping it whole, and republishes it when i
     $unpublishedLogs = healthTalkLogger()->transitions('unpublished');
     expect($report->unpublished)->toBe(['69402'])
         ->and($withdrawn->published())->toBeFalse()
+        ->and(healthTalkStored('69402')['published'] ?? true)->toBeFalse()
         ->and($withdrawn->get('podcast_credits'))->toBe(['guest' => ['person-stone']])
         ->and(healthTalkText($withdrawn->get('episode_transcript')))->not->toBe('')
         ->and($unpublishedLogs)->toHaveCount(1)
@@ -211,6 +213,7 @@ it('unpublishes a withdrawn episode, keeping it whole, and republishes it when i
 
     expect($returned->republished)->toBe(['69402'])
         ->and(healthTalkRequiredEntry('69402')->published())->toBeTrue()
+        ->and(healthTalkStored('69402')['published'] ?? true)->toBeTrue()
         ->and(healthTalkEntryCount())->toBe(2);
 });
 
@@ -228,8 +231,12 @@ it('logs every publication transition with the episode id, title and direction',
 
 it('changes nothing and surfaces an error when the feed cannot be read', function (Closure $fake, string $reason): void {
     fakeHealthTalk(healthTalkFeed(['69402', '69184']));
-    runHealthTalkSync();
+    $first = runHealthTalkSync();
     $before = Cache::get(HealthTalkEpisodeSync::LAST_COMPLETED_REPORT_CACHE_KEY);
+
+    // A completed run is cached as the last completed report
+    expect($first->completed())->toBeTrue()
+        ->and($before)->toBe($first->toArray());
 
     $fake();
     $report = runHealthTalkSync();
@@ -305,6 +312,7 @@ it('never publishes an entry with an unresolved speaker: a changed speaker list 
         ->and($report->republished)->toBe([])
         ->and($updated->published())->toBeFalse()
         ->and($updated->get('title'))->toBe('Retitled')
+        ->and(healthTalkStored('69402'))->toMatchArray(['title' => 'Retitled', 'published' => false])
         ->and($updated->get('podcast_credits'))->toBe(['guest' => ['person-stone']])
         ->and($updated->get('source_speaker_names'))->toBe(['Avery Stone, M.D.', 'Riley Quinn'])
         ->and(array_column(healthTalkMappingRows(), 'speaker'))->toBe(['Riley Quinn']);
@@ -334,6 +342,7 @@ it('re-resolves an existing entry when its mapping changes, without refetching t
 
     expect($report->updated)->toBe(['69402'])
         ->and(healthTalkRequiredEntry('69402')->get('podcast_credits'))->toBe(['guest' => ['person-holt']])
+        ->and(healthTalkStored('69402')['podcast_credits'] ?? null)->toBe(['guest' => ['person-holt']])
         ->and(healthTalkPageRequests())->toBe($pagesBefore);
 
     // Back to the slug once the row says nobody, which credits no one

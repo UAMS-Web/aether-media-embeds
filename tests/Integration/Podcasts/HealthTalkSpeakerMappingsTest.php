@@ -359,8 +359,12 @@ it('reads the people collection from people.collection, by slug and by mapping',
 it('reads the people collection as people while people.collection is unusable', function (mixed $handle): void {
     // `uams-web/aether-people` is not installed here, so the key is set only by the dataset
     config()->set('people.collection', $handle);
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
 
+    // Expect a person found by slug, and a mapping to them accepted as a `people` entry
     expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('A Person', 'a-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a'])
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', null)))
         ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a']);
 })->with([
     'unset' => [null],
