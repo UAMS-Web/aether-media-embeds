@@ -12,9 +12,9 @@ use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 /**
  * Runs one UAMS Health Talk sync out of band (UAMS-Web/uams-statamic-archive#1803).
  *
- * The schedule dispatches it. The dashboard widget's "Run sync now" button,
- * which moves here in a later slice, dispatches the same job after its response
- * is sent: the identical code path, so an editor who has just mapped a speaker
+ * The schedule dispatches it. The dashboard widget's "Run sync now" button
+ * (`HealthTalkSyncController`) dispatches the same job after its response is
+ * sent: the identical code path, so an editor who has just mapped a speaker
  * sees the episode import the same way the nightly run would import it. A first run fetches one item page per episode,
  * which is minutes rather than a request's worth of time.
  *
