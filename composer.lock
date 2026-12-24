@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0727653efa66684b0a7130ebead91b41",
+    "content-hash": "f459a83f7fc77473d5018c37612d7c16",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9486,7 +9486,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-enums/issues",
                 "source": "https://github.com/UAMS-Web/aether-enums"
             },
-            "time": "2026-12-15T12:26:01+00:00"
+            "time": "2026-12-15T12:26:01+00:00",
+            "published-time": "2026-12-15T12:32:10+00:00"
         },
         {
             "name": "uams-web/aether-fieldtypes",
@@ -14830,5 +14831,5 @@
     "platform-overrides": {
         "php": "8.4.27"
     },
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

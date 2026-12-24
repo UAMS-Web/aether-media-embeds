@@ -12,13 +12,12 @@ name: CI
 # THE PIN. `uses:` names a release tag of the reusable workflow, never a branch, so a change to
 # the chain reaches this repository only when the tag here moves. Dependabot offers that move in a
 # pull request.
-# `mutate: false` because the template's `src/` holds no code a mutator changes: the chain's full
-# mutation pass on a push to `main` would create no mutants and fail by design (measured:
-# `composer mutate -- --min=100` prints "0 Mutations for 0 Files created", exit 1). An add-on whose
-# `src/` has code deletes that input. `mutate-ignore: true` keeps the check of the
-# `@pest-mutate-ignore` annotations: the chain's `mutation` job still runs that check and skips the
-# mutation run inside it. `Chain result` accepts a job that an input switched off and fails on any
-# other skip.
+# `mutate` is left at its default, on: `src/` holds the video and audio rules, so the chain's
+# `mutation` job runs a mutation pass over `src` (`mutate-paths`). The template set `mutate: false`
+# while its `src/` held no code a mutator changes, since a pass with no mutants fails by design
+# (measured: `composer mutate -- --min=100` prints "0 Mutations for 0 Files created", exit 1).
+# `mutate-ignore: true` keeps the check of the `@pest-mutate-ignore` annotations. `Chain result`
+# accepts a job that an input switched off and fails on any other skip.
 #
 # RUNNER LEGS. Every job runs on `ubuntu-latest`, and the chain's `pest` job on `windows-latest` too
 # (`windows-jobs: pest`): parallel Pest workers have failed in ways only Windows shows. No job runs
@@ -84,9 +83,6 @@ jobs:
       linux-only: true
       # See RUNNER LEGS in the header.
       windows-jobs: pest
-      mutate: false
-      # `mutate: false` would skip this job too; it audits the `@pest-mutate-ignore` annotations
-      # without a mutation pass.
       mutate-ignore: true
       mutate-paths: src
       # Reports, per test file a pull request changes, how it fares against the base branch's
