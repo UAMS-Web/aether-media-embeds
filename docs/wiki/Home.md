@@ -1,17 +1,16 @@
-Replace this paragraph with what the add-on does and who it is for.
+Aether Media Embeds is a Statamic add-on for the video and audio embed support of UAMS sites. It validates video and audio links in blueprints, gives templates the MIME type of a Box.com direct link, ships the lite-YouTube facade, and keeps the UAMS Health Talk podcast's episodes in step with the podcast's feed.
 
-This wiki holds the documentation: a walkthrough, task guides by role, the reference, and troubleshooting. The [README](https://github.com/UAMS-Web/aether-media-embeds#readme) keeps an overview, the requirements and installation.
-
-The pages in this folder are skeletons, one per page shape the `github-wiki` skill describes. Copy each, fill it in, rename it for its subject, and keep Home, the sidebar and the footer listing the same pages under the same labels.
+This wiki holds the walkthrough, the task guides, the reference and troubleshooting. The [README](https://github.com/UAMS-Web/aether-media-embeds#readme) keeps the overview, the requirements, installation and the lite-YouTube facade's front-end setup.
 
 ## Getting started
 
 - [Installation (README)](https://github.com/UAMS-Web/aether-media-embeds#installation): add the package to a Statamic install.
-- [Walkthrough](Walkthrough.md): a first use of the add-on, from nothing to a visible result.
+- [Your first Health Talk sync](Your-first-Health-Talk-sync.md): configure the feed, run the sync and read its result on the dashboard.
 
 ## Guides
 
-- [Task guide](Task-guide.md): one task, the steps, and the reference it used.
+- [Mapping Health Talk speakers](Mapping-Health-Talk-speakers.md): release the episodes a sync deferred by mapping their speakers.
+- [Validating video and audio links](Validating-video-and-audio-links.md): add a rule to a blueprint field and render a Box.com link.
 
 ## Troubleshooting
 
@@ -19,7 +18,9 @@ The pages in this folder are skeletons, one per page shape the `github-wiki` ski
 
 ## Reference
 
-- [Reference](Reference.md): every setting, tag, command or permission of one area.
+- [Health Talk configuration](Health-Talk-configuration.md): every `uams_health_talk` setting and its environment variable.
+- [Health Talk command, widget and permission](Health-Talk-command-widget-and-permission.md): the console command, the schedule, the dashboard widget, its route and its permission.
+- [Validation rules and modifier](Validation-rules-and-modifier.md): the six URL rules, their messages, and `box_mime`.
 
 ## Project
 
