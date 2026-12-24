@@ -5,16 +5,24 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\MediaEmbeds;
 
 use Statamic\Providers\AddonServiceProvider;
+use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticAudioUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticVideoUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\UamsVideoUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\VimeoUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\YouTubeUrl;
+use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
  * Service provider for the add-on.
  *
  * The host application discovers it through `extra.laravel.providers` in
- * `composer.json`. Later slices register their work through the hooks
- * `AddonServiceProvider` already provides: the `$tags`, `$modifiers` and
- * `$commands` properties, `schedule()` for the episode sync, `$routes` for the
- * Control Panel route, and `bootAddon()` for the validation rules and the
- * permission, which need Statamic booted first.
+ * `composer.json`. The validation rules are registered in `boot()`, and the
+ * `box_mime` modifier is loaded from `src/Modifiers` by `AddonServiceProvider`.
+ * Later slices register their work through the hooks `AddonServiceProvider`
+ * already provides: the `$tags` and `$commands` properties, `schedule()` for the
+ * episode sync, `$routes` for the Control Panel route, and `bootAddon()` for the
+ * permission, which needs Statamic booted first.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -37,6 +45,22 @@ class ServiceProvider extends AddonServiceProvider
             'resources/css/cp.css',
         ],
         'publicDirectory' => 'resources/dist',
+    ];
+
+    /**
+     * The validation rules the add-on registers, by the names a blueprint's Rules
+     * field uses, each with its class and the name the Control Panel lists it by.
+     * The names and display names are the ones the UAMS site registers.
+     *
+     * @var array<string, array{class-string, string}>
+     */
+    public const array VALIDATION_RULES = [
+        'box_shared_static_audio_url' => [BoxSharedStaticAudioUrl::class, 'Box.com shared static audio URL'],
+        'box_shared_static_url' => [BoxSharedStaticUrl::class, 'Box.com shared static URL'],
+        'box_shared_static_video_url' => [BoxSharedStaticVideoUrl::class, 'Box.com shared static video URL'],
+        'uams_video_url' => [UamsVideoUrl::class, 'UAMS Video URL (YouTube, Vimeo, or Box)'],
+        'vimeo_url' => [VimeoUrl::class, 'Vimeo URL'],
+        'youtube_url' => [YouTubeUrl::class, 'YouTube URL'],
     ];
 
     /**
@@ -71,10 +95,60 @@ class ServiceProvider extends AddonServiceProvider
     }
 
     /**
+     * Register the validation rules, then boot the rest of the add-on.
+     *
+     * The rules are registered here, during the providers' own boot, rather than in
+     * `bootAddon()`, which runs after every provider has booted. A host provider
+     * that registers a rule of the same name boots after this one, so its
+     * registration replaces the add-on's, and the host keeps its own copy until it
+     * removes it.
+     */
+    #[\Override]
+    public function boot(): void
+    {
+        // Register each rule under the name the site already uses
+        $registry = $this->app->make(ValidationRuleRegistry::class);
+        foreach (self::VALIDATION_RULES as $name => [$class, $displayName]) {
+            $registry->register($name, $class, $displayName);
+        }
+
+        // Let Statamic boot the add-on's other parts once it has booted
+        parent::boot();
+    }
+
+    /**
      * Boot the add-on once Statamic has booted.
      */
+    #[\Override]
     public function bootAddon(): void
     {
-        // Register the add-on's behavior here
+        $this->loadValidationMessages();
+    }
+
+    /**
+     * Add the rules' failure messages under the `statamic` namespace.
+     *
+     * The rules fail with `statamic::validation.url_video.*` and
+     * `statamic::validation.url_box_shared_static.*`, the keys the UAMS site's own
+     * language file defines. Each line from `lang/en/validation.php` is added only
+     * where the host does not define that key, so a host message keeps winning.
+     * This runs once Statamic has booted: looking a key up loads the group, and
+     * loading it before Statamic registers its own translations would hide them.
+     */
+    private function loadValidationMessages(): void
+    {
+        $translator = $this->app->make('translator');
+
+        /** @var array<string, array<string, string>> $groups */
+        $groups = require __DIR__.'/../lang/en/validation.php';
+
+        // Add each line the host does not already define
+        foreach ($groups as $group => $lines) {
+            foreach ($lines as $key => $message) {
+                if (! $translator->has("statamic::validation.{$group}.{$key}", 'en', false)) {
+                    $translator->addLines(["validation.{$group}.{$key}" => $message], 'en', 'statamic');
+                }
+            }
+        }
     }
 }

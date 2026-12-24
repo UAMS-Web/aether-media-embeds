@@ -2,7 +2,11 @@
 
 A Statamic add-on for the video and audio embed support of UAMS sites: URL validation rules for video and audio links, RSS feed reading, the lite-YouTube facade, and the UAMS Health Talk podcast episode sync.
 
-That code is moving here from the UAMS site in slices, tracked by the issues in this repository. So far the add-on holds its service provider and its configuration files: its own, and the `rss_feed` and `uams_health_talk` files merged under the handles the site already uses, so a host config file of the same name keeps overriding them.
+That code is moving here from the UAMS site in slices, tracked by the issues in this repository. So far the add-on holds:
+
+- Six validation rules for a blueprint's Rules field: `youtube_url`, `vimeo_url`, `uams_video_url` (YouTube, Vimeo or a Box video), and `box_shared_static_url`, `box_shared_static_video_url` and `box_shared_static_audio_url` for Box.com direct links under `/shared/static/`. Each fails with a message under the key the site already uses, and a host message for that key wins.
+- The `box_mime` Antlers modifier, which returns the MIME type of a Box.com direct link (`{{ video_url | box_mime }}`), or an empty string for anything else.
+- Its configuration files: its own, and the `rss_feed` and `uams_health_talk` files merged under the handles the site already uses, so a host config file of the same name keeps overriding them.
 
 ## What this add-on does not cover
 
