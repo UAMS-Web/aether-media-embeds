@@ -10,9 +10,12 @@ use Illuminate\Support\Facades\File;
 use PHPUnit\Framework\Assert;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
+use Statamic\Auth\Permission as StatamicPermission;
 use Statamic\Facades\Blueprint;
+use Statamic\Facades\Permission;
 use Statamic\Fields\Blueprint as StatamicBlueprint;
 use Statamic\Fields\Field;
+use UAMSWeb\Aether\MediaEmbeds\Http\Controllers\CP\HealthTalkSyncController;
 use UAMSWeb\Aether\MediaEmbeds\Jobs\SyncHealthTalkEpisodes;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkClient;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
@@ -257,4 +260,27 @@ it('lets a host blueprint file override the served one', function (): void {
 
     expect($blueprint->field('host_field'))->not->toBeNull()
         ->and($blueprint->field('mappings'))->toBeNull();
+});
+
+it("registers the run-sync permission, labeled, in the Podcasts group, under the site's handle", function (): void {
+    $permission = Permission::boot()->get('run uams health talk sync');
+    Assert::assertInstanceOf(StatamicPermission::class, $permission);
+    /** @var array{handle: string, label: string}|null $group */
+    $group = collect(Permission::tree())->firstWhere('handle', 'podcasts');
+
+    // The literal handle, so a rename that would drop existing role grants fails here
+    expect(ServiceProvider::HEALTH_TALK_SYNC_PERMISSION)->toBe('run uams health talk sync')
+        ->and($permission->label())->toBe('Run the UAMS Health Talk sync')
+        ->and($permission->group())->toBe('podcasts')
+        ->and($group['label'] ?? null)->toBe('Podcasts');
+});
+
+it("adds the Control Panel route the widget posts to, under the site's name and path", function (): void {
+    $route = app('router')->getRoutes()->getByName('statamic.cp.health-talk.sync');
+    Assert::assertNotNull($route, 'No route is named statamic.cp.health-talk.sync');
+
+    expect($route->uri())->toBe('cp/podcasts/health-talk/sync')
+        ->and($route->methods())->toBe(['POST'])
+        ->and($route->getActionName())->toBe(HealthTalkSyncController::class)
+        ->and(cp_route('health-talk.sync'))->toEndWith('/cp/podcasts/health-talk/sync');
 });
