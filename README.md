@@ -7,6 +7,7 @@ That code is moving here from the UAMS site in slices, tracked by the issues in 
 - Six validation rules for a blueprint's Rules field: `youtube_url`, `vimeo_url`, `uams_video_url` (YouTube, Vimeo or a Box video), and `box_shared_static_url`, `box_shared_static_video_url` and `box_shared_static_audio_url` for Box.com direct links under `/shared/static/`. Each fails with a message under the key the site already uses, and a host message for that key wins.
 - The `box_mime` Antlers modifier, which returns the MIME type of a Box.com direct link (`{{ video_url | box_mime }}`), or an empty string for anything else.
 - The UAMS Health Talk feed client and parsers, which read the podcast's RSS feed and episode pages into value objects. The add-on ships no feed address: set `HEALTH_TALK_FEED_URL`, `HEALTH_TALK_ITEM_URL` and `HEALTH_TALK_AUDIO_URL_PREFIX`, and optionally `HEALTH_TALK_TIMEOUT` and `HEALTH_TALK_PAUSE_MS`. [`docs/specs/uams-health-talk-podcast.md`](docs/specs/uams-health-talk-podcast.md) describes the source and how an episode maps onto the `audio` blueprint.
+- The lite-YouTube facade, an Alpine component (`liteVideo`) that shows a YouTube video's thumbnail and an accessible play button, and swaps in the player on activation. See [The lite-YouTube facade](#the-lite-youtube-facade).
 - Its configuration files: its own, and the `rss_feed` and `uams_health_talk` files merged under the handles the site already uses, so a host config file of the same name keeps overriding them.
 
 ## What this add-on does not cover
@@ -33,6 +34,23 @@ Statamic discovers the service provider through `extra.laravel.providers` in `co
 php artisan vendor:publish --tag=aether-media-embeds-config
 ```
 
+## The lite-YouTube facade
+
+`resources/frontend/lite-video.js` exports `registerLiteVideo(Alpine)`, which registers the `liteVideo` component that the video set's markup names (`x-data="liteVideo"` on a wrapper carrying `data-video-url`). The host imports it from the package path in its front-end script and registers it before `Alpine.start()`:
+
+```js
+import { registerLiteVideo } from '../../vendor/uams-web/aether-media-embeds/resources/frontend/lite-video.js';
+
+registerLiteVideo(Alpine);
+```
+
+The path is relative to a script in the host's `resources/js/`. The component reads the video id from YouTube watch, short and embed URLs, and derives no id and no thumbnail from a URL it does not recognize. It does not set the player's `src`: the partial renders it, which is what lets the component work under `@alpinejs/csp`. A page without JavaScript uses the partial's `<noscript>` player.
+
+The host's Content-Security-Policy must allow the player frame and the thumbnail:
+
+- `frame-src https://www.youtube-nocookie.com`, the host Statamic's `embed_url` modifier gives a YouTube link;
+- `img-src https://i.ytimg.com`, where the thumbnail is loaded from.
+
 ## License
 
 MIT. See [`LICENSE`](LICENSE).
@@ -41,4 +59,4 @@ MIT. See [`LICENSE`](LICENSE).
 
 - [Development guide](docs/DEVELOPMENT.md): the host application the add-on is exercised in, and the commands to run.
 - [Submission checklist](docs/SUBMISSION.md): the Packagist and Marketplace steps.
-- `composer ci` runs the gate: repository guards, Pint, Rector, Larastan and Pest. `npm run test:scripts` runs the tests of the guards in `scripts/`.
+- `composer ci` runs the gate: repository guards, Pint, Rector, Larastan and Pest. `npm run test:scripts` runs the Vitest tests of the guards in `scripts/` and of the scripts in `resources/frontend/`.
