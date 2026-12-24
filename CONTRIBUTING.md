@@ -1,4 +1,4 @@
-# Contributing to statamic-addon-template
+# Contributing to aether-media-embeds
 
 <!-- uams-claude-skills:begin -->
 ## Branches and environments
