@@ -21,6 +21,11 @@ covers(AtomFeedUrl::class, RssFeedUrl::class);
  *
  * @command  vendor/bin/pest tests/Integration/Rules/FeedUrlRulesTest.php
  */
+beforeEach(function (): void {
+    // Any request a test did not fake fails it, so no test reaches a real host
+    Http::preventStrayRequests();
+});
+
 const FEED_RULES_PUBLIC_URL = 'https://93.184.216.34/feed.xml';
 
 const FEED_RULES_ATOM_NS = 'http://www.w3.org/2005/Atom';

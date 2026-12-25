@@ -27,6 +27,9 @@ covers(RssFeed::class);
 // guard's resolver to a deterministic public IP — otherwise the test feed hosts
 // resolve unpredictably (or not at all) on the runner. Reset after each test.
 beforeEach(function (): void {
+    // Any request a test did not fake fails it, so no test reaches a real host
+    Http::preventStrayRequests();
+
     OutboundUrlGuard::setResolver(fn (string $host): array => ['93.184.216.34']);
 });
 

@@ -25,6 +25,11 @@ covers(AtomFeedUrl::class, RssFeedUrl::class);
  *
  * @command  vendor/bin/pest tests/Integration/Rules/FeedUrlSsrfTest.php
  */
+beforeEach(function (): void {
+    // Any request a test did not fake fails it, so no test reaches a real host
+    Http::preventStrayRequests();
+});
+
 afterEach(function (): void {
     // Restore the real A + AAAA resolver so injected state never leaks.
     OutboundUrlGuard::setResolver(null);

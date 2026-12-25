@@ -15,6 +15,11 @@ covers(FeedUrl::class);
  *
  * @command  vendor/bin/pest tests/Integration/Rules/FeedUrlTest.php
  */
+beforeEach(function (): void {
+    // Any request a test did not fake fails it, so no test reaches a real host
+    Http::preventStrayRequests();
+});
+
 const FEED_URL_PUBLIC = 'https://93.184.216.34/feed.xml';
 
 /**
