@@ -132,6 +132,38 @@ XML;
 });
 
 /**
+ * Narrow a value to an array, failing by name when it is not one.
+ *
+ * @param  mixed  $value  The value to narrow.
+ * @param  string  $subject  What the value is, named for the failure message.
+ * @return array<array-key, mixed> The value, typed as an array.
+ */
+function rssFeedMustBeArray(mixed $value, string $subject): array
+{
+    if (! is_array($value)) {
+        throw new RuntimeException(sprintf('Expected %s to be an array, got %s.', $subject, get_debug_type($value)));
+    }
+
+    return $value;
+}
+
+/**
+ * Narrow a value to a string, failing by name when it is not one.
+ *
+ * @param  mixed  $value  The value to narrow.
+ * @param  string  $subject  What the value is, named for the failure message.
+ * @return string The value, typed as a string.
+ */
+function rssFeedMustBeString(mixed $value, string $subject): string
+{
+    if (! is_string($value)) {
+        throw new RuntimeException(sprintf('Expected %s to be a string, got %s.', $subject, get_debug_type($value)));
+    }
+
+    return $value;
+}
+
+/**
  * Run the rss_feed tag directly with the given parameters, with caching off unless
  * a TTL is passed, and return what index() returns (no Antlers parser is set, so
  * that is the raw array).
@@ -157,11 +189,11 @@ function rssFeedTagResult(array $params, int $cacheTtl = 0): mixed
  */
 function rssFeedPosts(array $params, int $cacheTtl = 0): array
 {
-    $result = mustBeArray(rssFeedTagResult($params + ['as' => 'posts'], $cacheTtl), 'rss_feed result');
+    $result = rssFeedMustBeArray(rssFeedTagResult($params + ['as' => 'posts'], $cacheTtl), 'rss_feed result');
 
     return array_values(array_map(
-        fn (mixed $post): array => mustBeArray($post, 'rss_feed item'),
-        mustBeArray($result['posts'] ?? null, 'rss_feed posts')
+        fn (mixed $post): array => rssFeedMustBeArray($post, 'rss_feed item'),
+        rssFeedMustBeArray($result['posts'] ?? null, 'rss_feed posts')
     ));
 }
 
@@ -180,11 +212,11 @@ function rssFeedPostsWithTtlConfig(array $params, mixed $ttl): array
     $tag->setContext([]);
     $tag->setParameters($params + ['as' => 'posts']);
 
-    $result = mustBeArray($tag->index(), 'rss_feed result');
+    $result = rssFeedMustBeArray($tag->index(), 'rss_feed result');
 
     return array_values(array_map(
-        fn (mixed $post): array => mustBeArray($post, 'rss_feed item'),
-        mustBeArray($result['posts'] ?? null, 'rss_feed posts')
+        fn (mixed $post): array => rssFeedMustBeArray($post, 'rss_feed item'),
+        rssFeedMustBeArray($result['posts'] ?? null, 'rss_feed posts')
     ));
 }
 
@@ -545,7 +577,7 @@ it('reads the author element and no content:encoded in a feed without those name
 it('joins author names, adding a serial comma after a name that has one', function (array $names, string $expected): void {
     $creators = '';
     foreach ($names as $name) {
-        $creators .= '<dc:creator>'.mustBeString($name, 'author name').'</dc:creator>';
+        $creators .= '<dc:creator>'.rssFeedMustBeString($name, 'author name').'</dc:creator>';
     }
     Http::fake(['https://feed.test/*' => Http::response(rssFeedDocument("<item><title>One</title>{$creators}</item>"))]);
 
@@ -629,11 +661,12 @@ it('caches for a TTL of one second', function (): void {
     Http::assertSentCount(1);
 });
 
-it('fetches afresh when the TTL drops to zero or below one second after a cached render', function (): void {
+it('fetches afresh when the TTL drops to zero, below zero or below one second after a cached render', function (): void {
     Http::fake(['https://feed.test/*' => Http::sequence()
         ->push(rssFeedDocument('<item><title>Cached</title></item>'))
         ->push(rssFeedDocument('<item><title>Zero</title></item>'))
-        ->push(rssFeedDocument('<item><title>Half</title></item>')),
+        ->push(rssFeedDocument('<item><title>Half</title></item>'))
+        ->push(rssFeedDocument('<item><title>Negative</title></item>')),
     ]);
     $url = rssFeedUniqueUrl();
 
@@ -644,6 +677,8 @@ it('fetches afresh when the TTL drops to zero or below one second after a cached
     expect(rssFeedPosts(['url' => $url], 0)[0]['title'])->toBe('Zero');
 
     expect(rssFeedPostsWithTtlConfig(['url' => $url], '0.5')[0]['title'])->toBe('Half');
+
+    expect(rssFeedPosts(['url' => $url], -5)[0]['title'])->toBe('Negative');
 });
 
 it('truncates to a single character with an excerpt limit of one', function (): void {

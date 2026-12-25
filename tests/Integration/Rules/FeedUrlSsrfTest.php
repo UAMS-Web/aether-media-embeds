@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Http;
-use Pest\Mixins\Expectation;
 use UAMSWeb\Aether\MediaEmbeds\Rules\AtomFeedUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\RssFeedUrl;
 use UAMSWeb\Aether\Shared\Http\OutboundUrlGuard;
@@ -71,6 +70,10 @@ it('keeps refusing a configured intranet host for every editor-facing fetch', fu
 
     Http::assertNothingSent();
 })->with([
-    'RSS feed rule' => [fn (): Expectation => expect((new RssFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse()],
-    'Atom feed rule' => [fn (): Expectation => expect((new AtomFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse()],
+    'RSS feed rule' => [function (): void {
+        expect((new RssFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse();
+    }],
+    'Atom feed rule' => [function (): void {
+        expect((new AtomFeedUrl)->isValid('https://inside.uams.edu/feed'))->toBeFalse();
+    }],
 ]);
