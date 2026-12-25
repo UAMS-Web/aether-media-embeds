@@ -1,6 +1,6 @@
 By the end of this page the UAMS Health Talk episodes will be `audio` entries on the site, the sync will run every night, and the dashboard will show what it could not import yet.
 
-It assumes the add-on is installed (see [Installation (README)](https://github.com/UAMS-Web/aether-media-embeds#installation)) in a site that already has the destination the sync writes to: by default the `clinical_resources` collection with its `audio` blueprint on the `health` site, the `uams-health-talk` term of the `audio_series` taxonomy, a `people` collection, and a `podcast_speaker_mappings` global set. The add-on creates none of these; it serves the global set's blueprint until the site keeps its own.
+It assumes the add-on is installed (see [Installation](Installation.md)) in a site that already has the destination the sync writes to: by default the `clinical_resources` collection with its `audio` blueprint on the `health` site, the `uams-health-talk` term of the `audio_series` taxonomy, a `people` collection, and a `podcast_speaker_mappings` global set. The add-on creates none of these; it serves the global set's blueprint until the site keeps its own.
 
 ## 1. Point the sync at the feed
 
