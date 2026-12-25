@@ -11,7 +11,9 @@ Add the add-on to a Statamic site and turn on the parts the site uses. Each part
 composer require uams-web/aether-media-embeds
 ```
 
-Statamic finds the service provider through `extra.laravel.providers` in the package's `composer.json`, so nothing is registered by hand. The validation rules, the `box_mime` modifier, the `rss_feed` tag, the Health Talk command and the dashboard widget are available as soon as the package is installed.
+Statamic finds the service provider through `extra.laravel.providers` in the package's `composer.json`, so nothing is registered by hand. The validation rules, the `box_mime` modifier, the `rss_feed` tag, the Health Talk command, the dashboard widget, and the page builder's `youtube`, `vimeo`, `box` and `audio` sets and RSS block are available as soon as the package is installed.
+
+The add-on requires `uams-web/aether-page-builder` v0.11.0 or later, the release that stopped registering those sets and the block itself. A site that updates the page builder to v0.11.0 keeps its video, audio and RSS content only with this add-on installed. A blueprint that imports `uamsweb_video_caption`, `uamsweb_post_video_segment`, `uamsweb_post_creator_video` or `uamsweb_post_creator_roles_video` imports them from `aether-media-embeds::` rather than `aether-shared::`. The full list is on [Stable handles](Stable-handles.md).
 
 ## 2. Publish the configuration (optional)
 

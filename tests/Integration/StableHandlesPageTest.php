@@ -176,6 +176,40 @@ it('lists the global set the Health Talk sync reads by default', function (): vo
         ->toBe([config('uams_health_talk.speaker_mappings.global')]);
 });
 
+it('lists every page builder set and block the add-on registers, with its fieldset', function (): void {
+    // Expect the handles and their fieldsets, backticked, in registration order
+    $sets = [];
+    foreach (ServiceProvider::PAGE_BUILDER_SETS as $handle => $entry) {
+        $sets[$handle] = "`{$entry['fieldset']}`";
+    }
+
+    $blocks = [];
+    foreach (ServiceProvider::PAGE_BUILDER_BLOCKS as $handle => $entry) {
+        $blocks[$handle] = "`{$entry['fieldset']}`";
+    }
+
+    expect(stableHandlesTable('Page builder sets'))->toBe($sets)
+        ->and(stableHandlesTable('Page builder blocks'))->toBe($blocks);
+});
+
+it('lists every fieldset the add-on ships, under its prefix', function (): void {
+    $files = glob(__DIR__.'/../../resources/fieldsets/*.yaml') ?: [];
+    $handles = array_map(fn (string $file): string => 'aether-media-embeds::'.basename($file, '.yaml'), $files);
+    sort($handles);
+
+    expect(stableHandlesKeys(stableHandlesTable('Fieldsets')))->toBe($handles)
+        ->and($handles)->not->toBeEmpty();
+});
+
+it('lists every set and page builder view the add-on serves', function (): void {
+    $files = [...(glob(__DIR__.'/../../resources/views/sets/_*.antlers.html') ?: []), ...(glob(__DIR__.'/../../resources/views/page_builder/_*.antlers.html') ?: [])];
+    $names = array_map(fn (string $file): string => basename(dirname($file)).'/'.substr(basename($file, '.antlers.html'), 1), $files);
+    sort($names);
+
+    expect(stableHandlesKeys(stableHandlesTable('Views')))->toBe($names)
+        ->and($names)->not->toBeEmpty();
+});
+
 it('lists every Alpine component the front-end script registers', function (): void {
     $script = (string) file_get_contents(__DIR__.'/../../resources/frontend/lite-video.js');
     preg_match_all("/Alpine\.data\('([^']+)'/", $script, $components);
