@@ -125,3 +125,31 @@ it('lists each entry with the instructions the page builder gave it', function (
         ->and($sets['vimeo'])->toMatchArray(['display' => 'Vimeo Video', 'icon' => 'movie-video-clip'])
         ->and($sets['box'])->toMatchArray(['display' => 'Box.com Video', 'icon' => 'movie-video-clip']);
 });
+
+it('keeps every picker option the page builder gave each entry at v0.10.0', function (): void {
+    // Expect the constants to hold the v0.10.0 registry values, order included, since the registry's picker config does not expose the order
+    expect(ServiceProvider::PAGE_BUILDER_SETS)->toBe([
+        'audio' => [
+            'fieldset' => 'aether-media-embeds::uamsweb_set_audio',
+            'options' => ['display' => 'Audio', 'instructions' => 'Embed a hosted audio file (MP3, optional OGG) with the Audio Post segment fields.', 'icon' => 'media-music-notes', 'group' => 'interactive', 'order' => 10],
+        ],
+        'youtube' => [
+            'fieldset' => 'aether-media-embeds::uamsweb_set_video_youtube',
+            'options' => ['display' => 'YouTube Video', 'instructions' => 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 50],
+        ],
+        'vimeo' => [
+            'fieldset' => 'aether-media-embeds::uamsweb_set_video_vimeo',
+            'options' => ['display' => 'Vimeo Video', 'instructions' => 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 60],
+        ],
+        'box' => [
+            'fieldset' => 'aether-media-embeds::uamsweb_set_video_box',
+            'options' => ['display' => 'Box.com Video', 'instructions' => 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 70],
+        ],
+    ])
+        ->and(ServiceProvider::PAGE_BUILDER_BLOCKS)->toBe([
+            'uamsweb_block_rss' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_block_rss',
+                'options' => ['display' => 'RSS Feed', 'instructions' => 'Display entries from any RSS or Atom feed.', 'icon' => 'programming-rss-feed', 'group' => 'interactive', 'order' => 130],
+            ],
+        ]);
+});

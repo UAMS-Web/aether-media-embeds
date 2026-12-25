@@ -111,18 +111,26 @@ class ServiceProvider extends AddonServiceProvider
     public const array PAGE_BUILDER_SETS = [
         'audio' => [
             'fieldset' => 'aether-media-embeds::uamsweb_set_audio',
+            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
             'options' => ['display' => 'Audio', 'instructions' => 'Embed a hosted audio file (MP3, optional OGG) with the Audio Post segment fields.', 'icon' => 'media-music-notes', 'group' => 'interactive', 'order' => 10],
         ],
         'youtube' => [
             'fieldset' => 'aether-media-embeds::uamsweb_set_video_youtube',
+            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
             'options' => ['display' => 'YouTube Video', 'instructions' => 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 50],
         ],
         'vimeo' => [
             'fieldset' => 'aether-media-embeds::uamsweb_set_video_vimeo',
+            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
             'options' => ['display' => 'Vimeo Video', 'instructions' => 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 60],
         ],
         'box' => [
             'fieldset' => 'aether-media-embeds::uamsweb_set_video_box',
+            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
             'options' => ['display' => 'Box.com Video', 'instructions' => 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 70],
         ],
     ];
@@ -136,6 +144,8 @@ class ServiceProvider extends AddonServiceProvider
     public const array PAGE_BUILDER_BLOCKS = [
         'uamsweb_block_rss' => [
             'fieldset' => 'aether-media-embeds::uamsweb_block_rss',
+            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
+            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
             'options' => ['display' => 'RSS Feed', 'instructions' => 'Display entries from any RSS or Atom feed.', 'icon' => 'programming-rss-feed', 'group' => 'interactive', 'order' => 130],
         ],
     ];
