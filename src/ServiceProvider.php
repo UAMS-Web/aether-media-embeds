@@ -7,6 +7,7 @@ namespace UAMSWeb\Aether\MediaEmbeds;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Support\Arr;
 use Psr\Log\LoggerInterface;
 use Statamic\Facades\Permission;
 use Statamic\Facades\YAML;
@@ -19,9 +20,12 @@ use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkFeedParser;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkItemPageParser;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
+use UAMSWeb\Aether\MediaEmbeds\Rules\AtomFeedUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticAudioUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\BoxSharedStaticVideoUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\FeedUrl;
+use UAMSWeb\Aether\MediaEmbeds\Rules\RssFeedUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\UamsVideoUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\VimeoUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\YouTubeUrl;
@@ -38,8 +42,9 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  * permission to run the sync from the Control Panel is registered too. Its
  * dashboard widget is loaded from `src/Widgets`, its view from `resources/views`
  * and its Control Panel route from `routes/cp.php`, all by `AddonServiceProvider`.
- * The validation rules are registered in `boot()`, and the `box_mime` modifier is
- * loaded from `src/Modifiers` by `AddonServiceProvider`.
+ * The validation rules are registered in `boot()`. The `box_mime` modifier is
+ * loaded from `src/Modifiers` and the `rss_feed` tag from `src/Tags`, both by
+ * `AddonServiceProvider`; the tag reads `config/rss_feed.php`.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -72,9 +77,12 @@ class ServiceProvider extends AddonServiceProvider
      * @var array<string, array{class-string, string}>
      */
     public const array VALIDATION_RULES = [
+        'atom_feed_url' => [AtomFeedUrl::class, 'Atom Feed URL'],
         'box_shared_static_audio_url' => [BoxSharedStaticAudioUrl::class, 'Box.com shared static audio URL'],
         'box_shared_static_url' => [BoxSharedStaticUrl::class, 'Box.com shared static URL'],
         'box_shared_static_video_url' => [BoxSharedStaticVideoUrl::class, 'Box.com shared static video URL'],
+        'feed_url' => [FeedUrl::class, 'Feed URL (Atom or RSS)'],
+        'rss_feed_url' => [RssFeedUrl::class, 'RSS Feed URL'],
         'uams_video_url' => [UamsVideoUrl::class, 'UAMS Video URL (YouTube, Vimeo, or Box)'],
         'vimeo_url' => [VimeoUrl::class, 'Vimeo URL'],
         'youtube_url' => [YouTubeUrl::class, 'YouTube URL'],
@@ -269,9 +277,11 @@ class ServiceProvider extends AddonServiceProvider
     /**
      * Add the rules' failure messages under the `statamic` namespace.
      *
-     * The rules fail with `statamic::validation.url_video.*` and
-     * `statamic::validation.url_box_shared_static.*`, the keys the UAMS site's own
-     * language file defines. Each line from `lang/en/validation.php` is added only
+     * The rules fail with `statamic::validation.url_video.*`,
+     * `statamic::validation.url_box_shared_static.*`,
+     * `statamic::validation.url_feed.*` and `statamic::validation.xml_valid`, the
+     * keys the UAMS site's own language file defines. Each line from
+     * `lang/en/validation.php`, at any depth, is added only
      * where the host does not define that key, so a host message keeps winning.
      * This runs once Statamic has booted: looking a key up loads the group, and
      * loading it before Statamic registers its own translations would hide them.
@@ -280,15 +290,13 @@ class ServiceProvider extends AddonServiceProvider
     {
         $translator = $this->app->make('translator');
 
-        /** @var array<string, array<string, string>> $groups */
-        $groups = require __DIR__.'/../lang/en/validation.php';
+        /** @var array<string, mixed> $lines */
+        $lines = require __DIR__.'/../lang/en/validation.php';
 
-        // Add each line the host does not already define
-        foreach ($groups as $group => $lines) {
-            foreach ($lines as $key => $message) {
-                if (! $translator->has("statamic::validation.{$group}.{$key}", 'en', false)) {
-                    $translator->addLines(["validation.{$group}.{$key}" => $message], 'en', 'statamic');
-                }
+        // Add each line, flattened to its dotted key, that the host does not already define
+        foreach (Arr::dot($lines) as $key => $message) {
+            if (! $translator->has("statamic::validation.{$key}", 'en', false)) {
+                $translator->addLines(["validation.{$key}" => $message], 'en', 'statamic');
             }
         }
     }
