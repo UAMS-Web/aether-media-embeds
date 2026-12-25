@@ -8,6 +8,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\View;
 use Psr\Log\LoggerInterface;
 use Statamic\Facades\Permission;
 use Statamic\Facades\YAML;
@@ -29,6 +30,7 @@ use UAMSWeb\Aether\MediaEmbeds\Rules\RssFeedUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\UamsVideoUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\VimeoUrl;
 use UAMSWeb\Aether\MediaEmbeds\Rules\YouTubeUrl;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
 
 /**
@@ -44,7 +46,10 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  * and its Control Panel route from `routes/cp.php`, all by `AddonServiceProvider`.
  * The validation rules are registered in `boot()`. The `box_mime` modifier is
  * loaded from `src/Modifiers` and the `rss_feed` tag from `src/Tags`, both by
- * `AddonServiceProvider`; the tag reads `config/rss_feed.php`.
+ * `AddonServiceProvider`; the tag reads `config/rss_feed.php`. The page
+ * builder's video, audio and RSS sets are registered on its `BlockRegistry` in
+ * `bootAddon()`, their fieldsets served from `resources/fieldsets` by
+ * `AddonServiceProvider` and their views from `resources/views` after the host's.
  */
 class ServiceProvider extends AddonServiceProvider
 {
@@ -94,6 +99,52 @@ class ServiceProvider extends AddonServiceProvider
      * grants it keeps the grant.
      */
     public const string HEALTH_TALK_SYNC_PERMISSION = 'run uams health talk sync';
+
+    /**
+     * The Bard sets the add-on registers on the page builder's registry, by the
+     * handles stored content already uses, each with its fieldset and how the
+     * picker lists it. They moved here from `aether-page-builder` v0.10.0 with
+     * their handles and picker entries unchanged (UAMS-Web/aether-media-embeds#11).
+     *
+     * @return array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}> Each handle's fieldset and picker options.
+     */
+    public static function pageBuilderSets(): array
+    {
+        return [
+            'audio' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_audio',
+                'options' => ['display' => 'Audio', 'instructions' => 'Embed a hosted audio file (MP3, optional OGG) with the Audio Post segment fields.', 'icon' => 'media-music-notes', 'group' => 'interactive', 'order' => 10],
+            ],
+            'youtube' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_youtube',
+                'options' => ['display' => 'YouTube Video', 'instructions' => 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 50],
+            ],
+            'vimeo' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_vimeo',
+                'options' => ['display' => 'Vimeo Video', 'instructions' => 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 60],
+            ],
+            'box' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_box',
+                'options' => ['display' => 'Box.com Video', 'instructions' => 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 70],
+            ],
+        ];
+    }
+
+    /**
+     * The page builder blocks the add-on registers, in the same shape as
+     * `pageBuilderSets()`.
+     *
+     * @return array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}> Each handle's fieldset and picker options.
+     */
+    public static function pageBuilderBlocks(): array
+    {
+        return [
+            'uamsweb_block_rss' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_block_rss',
+                'options' => ['display' => 'RSS Feed', 'instructions' => 'Display entries from any RSS or Atom feed.', 'icon' => 'programming-rss-feed', 'group' => 'interactive', 'order' => 130],
+            ],
+        ];
+    }
 
     /**
      * The config handles merged from this package's `config/` directory besides
@@ -201,6 +252,7 @@ class ServiceProvider extends AddonServiceProvider
         $this->loadValidationMessages();
         $this->provideSpeakerMappingsBlueprint();
         self::registerSyncPermission();
+        $this->registerPageBuilderEntries();
 
         // The schedule is only built for the console, as AddonServiceProvider's own schedule() is
         if ($this->app->runningInConsole()) {
@@ -228,6 +280,32 @@ class ServiceProvider extends AddonServiceProvider
         }
 
         $schedule->job(new SyncHealthTalkEpisodes)->cron(config()->string('uams_health_talk.schedule.cron'));
+    }
+
+    /**
+     * Register the video, audio and RSS sets on the page builder's registry and
+     * serve their views.
+     *
+     * The views are added as the last place a view is looked for, so a host copy
+     * of any of them wins, as the page builder serves its own. The registry
+     * refuses a handle already registered with another fieldset, which is why
+     * `composer.json` requires the page builder release that stopped registering
+     * these handles.
+     */
+    private function registerPageBuilderEntries(): void
+    {
+        // Serve `partial:sets/<handle>` and `partial:page_builder/<handle>` after the host's views
+        View::addLocation(__DIR__.'/../resources/views');
+
+        // Register each block and set on the registry the page builder binds
+        $registry = $this->app->make(BlockRegistry::class);
+        foreach (self::pageBuilderBlocks() as $handle => $entry) {
+            $registry->registerBlock($handle, $entry['fieldset'], $entry['options']);
+        }
+
+        foreach (self::pageBuilderSets() as $handle => $entry) {
+            $registry->registerSet($handle, $entry['fieldset'], $entry['options']);
+        }
     }
 
     /**

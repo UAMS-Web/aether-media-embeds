@@ -1,0 +1,56 @@
+title: 'UAMSWeb Post Creator Roles (video)'
+fields:
+  -
+    handle: host
+    field: aether-shared::uamsweb_post_creator_roles_all.host
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: guest
+    field: aether-shared::uamsweb_post_creator_roles_all.guest
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: writer
+    field: aether-shared::uamsweb_post_creator_roles_all.writer
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: sound_recordist
+    field: aether-shared::uamsweb_post_creator_roles_all.sound_recordist
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: videographer
+    field: aether-shared::uamsweb_post_creator_roles_all.videographer
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: audio_editor
+    field: aether-shared::uamsweb_post_creator_roles_all.audio_editor
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: video_editor
+    field: aether-shared::uamsweb_post_creator_roles_all.video_editor
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: producer
+    field: aether-shared::uamsweb_post_creator_roles_all.producer
+    config:
+      width: 50
+      localizable: false
+  -
+    handle: generic_creator
+    field: aether-shared::uamsweb_post_creator_roles_all.generic_creator
+    config:
+      width: 50
+      localizable: false

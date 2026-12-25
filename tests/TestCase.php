@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace UAMSWeb\Aether\MediaEmbeds\Tests;
 
 use Illuminate\Foundation\Application;
+use Statamic\Facades\Fieldset;
 use Statamic\Testing\AddonTestCase;
 use UAMSWeb\Aether\MediaEmbeds\ServiceProvider;
+use UAMSWeb\Aether\PageBuilder\BlockRegistry;
 
 /**
  * Base class for the Integration suite: boots a minimal Statamic through
@@ -118,5 +120,28 @@ abstract class TestCase extends AddonTestCase
         // edition they require, are read per request and left to each test.
         $app['config']->set('statamic.api.enabled', true);
         $app['config']->set('statamic.graphql.enabled', true);
+
+        // Share one page builder registry, as the page builder's provider does, so the add-on's registrations
+        // land in the registry a test reads; that provider is not registered here
+        $app->singleton(BlockRegistry::class);
+    }
+
+    /**
+     * Serve the sibling add-ons' fieldsets the add-on's own fieldsets import by
+     * namespace.
+     *
+     * Statamic registers an add-on's fieldset namespace only for an add-on in its
+     * manifest, and only the add-on under test is in it, so the page builder's,
+     * `aether-shared`'s and `aether-geography`'s are served from their installed copies.
+     */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // Serve the fieldsets the moved fieldsets import from the page builder, aether-shared and aether-geography
+        Fieldset::addNamespace('aether-page-builder', __DIR__.'/../vendor/uams-web/aether-page-builder/resources/fieldsets');
+        Fieldset::addNamespace('aether-shared', __DIR__.'/../vendor/uams-web/aether-shared/resources/fieldsets');
+        Fieldset::addNamespace('aether-geography', __DIR__.'/../vendor/uams-web/aether-geography/resources/fieldsets');
     }
 }

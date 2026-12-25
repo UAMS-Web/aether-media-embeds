@@ -83,6 +83,53 @@ See [Health Talk configuration](Health-Talk-configuration.md) for each key's def
 | --- | --- |
 | `podcast_speaker_mappings` | The speaker mappings the Health Talk sync reads, by default. The site creates the set; the add-on serves its blueprint until the site keeps its own. |
 
+## Page builder sets
+
+| Handle | Fieldset |
+| --- | --- |
+| `audio` | `aether-media-embeds::uamsweb_set_audio` |
+| `youtube` | `aether-media-embeds::uamsweb_set_video_youtube` |
+| `vimeo` | `aether-media-embeds::uamsweb_set_video_vimeo` |
+| `box` | `aether-media-embeds::uamsweb_set_video_box` |
+
+Each set is registered on the page builder's registry under the handle stored Bard content already uses, so the page builder must be at v0.11.0 or later, which no longer registers them itself.
+
+## Page builder blocks
+
+| Handle | Fieldset |
+| --- | --- |
+| `uamsweb_block_rss` | `aether-media-embeds::uamsweb_block_rss` |
+
+## Fieldsets
+
+| Handle | Use |
+| --- | --- |
+| `aether-media-embeds::uamsweb_set_audio` | The `audio` set's fields. |
+| `aether-media-embeds::uamsweb_set_video_youtube` | The `youtube` set's fields. |
+| `aether-media-embeds::uamsweb_set_video_vimeo` | The `vimeo` set's fields. |
+| `aether-media-embeds::uamsweb_set_video_box` | The `box` set's fields. |
+| `aether-media-embeds::uamsweb_block_rss` | The RSS block's fields. |
+| `aether-media-embeds::uamsweb_video_caption` | A Box video's caption track fields. Moved from `aether-shared`. |
+| `aether-media-embeds::uamsweb_post_video_segment` | A video segment's summary, transcript and metadata fields. Moved from `aether-shared`. |
+| `aether-media-embeds::uamsweb_post_creator_video` | A video segment's creators. Moved from `aether-shared`. |
+| `aether-media-embeds::uamsweb_post_creator_roles_video` | The creator roles a video segment offers. Moved from `aether-shared`. |
+
+A blueprint that imported one of the last four as `aether-shared::<handle>` imports it as `aether-media-embeds::<handle>`.
+
+## Views
+
+| Handle | Use |
+| --- | --- |
+| `sets/audio` | The `audio` set. |
+| `sets/youtube` | The `youtube` set. |
+| `sets/vimeo` | The `vimeo` set. |
+| `sets/box` | The `box` set. |
+| `sets/video` | The video player the three video sets share. |
+| `sets/video_segment_full` | A video set's summary, creators, transcript and VideoObject data, in full mode. |
+| `page_builder/uamsweb_block_rss` | The RSS block. |
+
+The add-on serves these after the site's own views, so a view of the same name in the site's `resources/views` wins.
+
 ## Front-end components
 
 | Handle | Use |
