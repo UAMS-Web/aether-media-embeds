@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
 use UAMSWeb\Aether\MediaEmbeds\ServiceProvider;
 use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
@@ -15,6 +16,8 @@ use UAMSWeb\Aether\Shared\Validation\ValidationRuleRegistry;
  */
 const REGISTRATION_BOX_MP4 = 'https://app.box.com/shared/static/1mmqmafq8s8mmnlml2h6c0z5yqm67ara.mp4';
 const REGISTRATION_BOX_MP3 = 'https://app.box.com/shared/static/1mmqmafq8s8mmnlml2h6c0z5yqm67ara.mp3';
+const REGISTRATION_RSS = '<rss version="2.0"><channel><title>News</title><link>https://example.com/</link></channel></rss>';
+const REGISTRATION_ATOM = '<feed xmlns="http://www.w3.org/2005/Atom"><title>News</title><id>urn:uuid:1</id><updated>2024-01-01T00:00:00Z</updated></feed>';
 
 it("validates through each rule name with the rule's translated message", function (string $rule, string $accepted, string $rejected, string $key): void {
     // Validate one accepted and one rejected value under the rule's name
@@ -35,6 +38,35 @@ it("validates through each rule name with the rule's translated message", functi
     'youtube_url' => ['youtube_url', 'https://youtu.be/dQw4w9WgXcQ', 'https://m.youtube.com/watch?v=dQw4w9WgXcQ', 'statamic::validation.url_video.youtube'],
 ]);
 
+it("validates through each feed rule name with the rule's translated message", function (string $rule, string $acceptedBody, string $rejectedBody, string $key): void {
+    // Serve one feed document that passes and one that fails, at public IP literals, so no lookup or real request is made
+    Http::fake([
+        'https://93.184.216.34/*' => Http::response($acceptedBody),
+        'https://93.184.216.35/*' => Http::response($rejectedBody),
+    ]);
+
+    // Validate the two addresses under the rule's name
+    $passes = Validator::make(['url' => 'https://93.184.216.34/feed'], ['url' => $rule]);
+    $fails = Validator::make(['url' => 'https://93.184.216.35/feed'], ['url' => $rule]);
+
+    // Expect the first to pass, and the second to fail with the translated message
+    expect($passes->passes())->toBeTrue()
+        ->and($fails->fails())->toBeTrue()
+        ->and(__($key))->not->toBe($key)
+        ->and($fails->errors()->get('url'))->toBe([__($key)]);
+})->with([
+    'atom_feed_url' => ['atom_feed_url', REGISTRATION_ATOM, REGISTRATION_RSS, 'statamic::validation.url_feed.atom.root_feed'],
+    'feed_url' => ['feed_url', REGISTRATION_RSS, '<html></html>', 'statamic::validation.url_feed.valid'],
+    'rss_feed_url' => ['rss_feed_url', REGISTRATION_RSS, REGISTRATION_ATOM, 'statamic::validation.url_feed.rss.root_rss'],
+]);
+
+it("loads the feed rules' nested messages and the XML message", function (): void {
+    // Expect a line two levels deep, and the top-level line, to be the add-on's
+    expect(__('statamic::validation.url_feed.atom.not_accessible'))->toBe('The URL must be accessible and return a valid Atom feed.')
+        ->and(__('statamic::validation.url_feed.rss.root_rss'))->toStartWith('The URL must point to a valid RSS feed')
+        ->and(__('statamic::validation.xml_valid'))->toBe('The URL must return valid XML content.');
+});
+
 it("lists each rule by the site's display name", function (): void {
     // Read the display names the shared registry holds
     $names = app(ValidationRuleRegistry::class)->displayNames();
@@ -44,7 +76,7 @@ it("lists each rule by the site's display name", function (): void {
         expect($names)->toHaveKey($rule, $displayName);
     }
 
-    expect(ServiceProvider::VALIDATION_RULES)->toHaveCount(6);
+    expect(ServiceProvider::VALIDATION_RULES)->toHaveCount(9);
 });
 
 it("loads the add-on's message under the key the site uses", function (): void {

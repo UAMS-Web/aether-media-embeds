@@ -20,7 +20,7 @@ This wiki holds the walkthrough, the task guides, the reference and troubleshoot
 
 - [Health Talk configuration](Health-Talk-configuration.md): every `uams_health_talk` setting and its environment variable.
 - [Health Talk command, widget and permission](Health-Talk-command-widget-and-permission.md): the console command, the schedule, the dashboard widget, its route and its permission.
-- [Validation rules and modifier](Validation-rules-and-modifier.md): the six URL rules, their messages, and `box_mime`.
+- [Validation rules and modifier](Validation-rules-and-modifier.md): the nine URL rules, their messages, `box_mime`, and the `rss_feed` tag.
 
 ## Project
 
