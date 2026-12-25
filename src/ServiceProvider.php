@@ -106,49 +106,45 @@ class ServiceProvider extends AddonServiceProvider
      * picker lists it. They moved here from `aether-page-builder` v0.10.0 with
      * their handles and picker entries unchanged (UAMS-Web/aether-media-embeds#11).
      *
-     * @var array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}>
+     * @return array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}> Each handle's fieldset and picker options.
      */
-    public const array PAGE_BUILDER_SETS = [
-        'audio' => [
-            'fieldset' => 'aether-media-embeds::uamsweb_set_audio',
-            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
-            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
-            'options' => ['display' => 'Audio', 'instructions' => 'Embed a hosted audio file (MP3, optional OGG) with the Audio Post segment fields.', 'icon' => 'media-music-notes', 'group' => 'interactive', 'order' => 10],
-        ],
-        'youtube' => [
-            'fieldset' => 'aether-media-embeds::uamsweb_set_video_youtube',
-            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
-            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
-            'options' => ['display' => 'YouTube Video', 'instructions' => 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 50],
-        ],
-        'vimeo' => [
-            'fieldset' => 'aether-media-embeds::uamsweb_set_video_vimeo',
-            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
-            // @pest-mutate-ignore: DecrementInteger, IncrementInteger
-            'options' => ['display' => 'Vimeo Video', 'instructions' => 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 60],
-        ],
-        'box' => [
-            'fieldset' => 'aether-media-embeds::uamsweb_set_video_box',
-            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
-            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
-            'options' => ['display' => 'Box.com Video', 'instructions' => 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 70],
-        ],
-    ];
+    public static function pageBuilderSets(): array
+    {
+        return [
+            'audio' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_audio',
+                'options' => ['display' => 'Audio', 'instructions' => 'Embed a hosted audio file (MP3, optional OGG) with the Audio Post segment fields.', 'icon' => 'media-music-notes', 'group' => 'interactive', 'order' => 10],
+            ],
+            'youtube' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_youtube',
+                'options' => ['display' => 'YouTube Video', 'instructions' => 'Add a YouTube video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 50],
+            ],
+            'vimeo' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_vimeo',
+                'options' => ['display' => 'Vimeo Video', 'instructions' => 'Add a Vimeo video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 60],
+            ],
+            'box' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_set_video_box',
+                'options' => ['display' => 'Box.com Video', 'instructions' => 'Add a Box.com direct-link video as a simple embed, or as a full segment with transcript, creators, and transparency metadata.', 'icon' => 'movie-video-clip', 'group' => 'image_video', 'order' => 70],
+            ],
+        ];
+    }
 
     /**
      * The page builder blocks the add-on registers, in the same shape as
-     * `PAGE_BUILDER_SETS`.
+     * `pageBuilderSets()`.
      *
-     * @var array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}>
+     * @return array<string, array{fieldset: string, options: array{display: string, instructions: string, icon: string, group: string, order: int}}> Each handle's fieldset and picker options.
      */
-    public const array PAGE_BUILDER_BLOCKS = [
-        'uamsweb_block_rss' => [
-            'fieldset' => 'aether-media-embeds::uamsweb_block_rss',
-            // A constant expression never executes, so coverage maps no test to it and its mutants are never run; PageBuilderEntriesTest pins every value
-            // @pest-mutate-ignore: DecrementInteger, IncrementInteger, RemoveArrayItem
-            'options' => ['display' => 'RSS Feed', 'instructions' => 'Display entries from any RSS or Atom feed.', 'icon' => 'programming-rss-feed', 'group' => 'interactive', 'order' => 130],
-        ],
-    ];
+    public static function pageBuilderBlocks(): array
+    {
+        return [
+            'uamsweb_block_rss' => [
+                'fieldset' => 'aether-media-embeds::uamsweb_block_rss',
+                'options' => ['display' => 'RSS Feed', 'instructions' => 'Display entries from any RSS or Atom feed.', 'icon' => 'programming-rss-feed', 'group' => 'interactive', 'order' => 130],
+            ],
+        ];
+    }
 
     /**
      * The config handles merged from this package's `config/` directory besides
@@ -303,11 +299,11 @@ class ServiceProvider extends AddonServiceProvider
 
         // Register each block and set on the registry the page builder binds
         $registry = $this->app->make(BlockRegistry::class);
-        foreach (self::PAGE_BUILDER_BLOCKS as $handle => $entry) {
+        foreach (self::pageBuilderBlocks() as $handle => $entry) {
             $registry->registerBlock($handle, $entry['fieldset'], $entry['options']);
         }
 
-        foreach (self::PAGE_BUILDER_SETS as $handle => $entry) {
+        foreach (self::pageBuilderSets() as $handle => $entry) {
             $registry->registerSet($handle, $entry['fieldset'], $entry['options']);
         }
     }

@@ -179,12 +179,12 @@ it('lists the global set the Health Talk sync reads by default', function (): vo
 it('lists every page builder set and block the add-on registers, with its fieldset', function (): void {
     // Expect the handles and their fieldsets, backticked, in registration order
     $sets = [];
-    foreach (ServiceProvider::PAGE_BUILDER_SETS as $handle => $entry) {
+    foreach (ServiceProvider::pageBuilderSets() as $handle => $entry) {
         $sets[$handle] = "`{$entry['fieldset']}`";
     }
 
     $blocks = [];
-    foreach (ServiceProvider::PAGE_BUILDER_BLOCKS as $handle => $entry) {
+    foreach (ServiceProvider::pageBuilderBlocks() as $handle => $entry) {
         $blocks[$handle] = "`{$entry['fieldset']}`";
     }
 
