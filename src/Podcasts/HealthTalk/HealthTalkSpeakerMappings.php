@@ -316,6 +316,8 @@ final class HealthTalkSpeakerMappings
 
         $entry = $query->first();
 
+        // `first()` on a Stache entry query returns an entry or null, so the check only narrows its untyped result for the analyser
+        // @pest-mutate-ignore: InstanceOfToTrue
         return $this->peopleBySlug[$slug] = $entry instanceof Entry ? $entry : null;
     }
 
