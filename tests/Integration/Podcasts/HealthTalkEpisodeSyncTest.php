@@ -146,7 +146,8 @@ it('creates a newly published episode on the next run and never duplicates on a 
         ->and($report->updated)->toBe([])
         ->and(healthTalkEntryCount())->toBe(2);
 
-    // An unchanged feed fetches no item page and writes nothing
+    // An unchanged feed fetches no item page outside the slice due, and writes nothing
+    pinHealthTalkRevisitSlot();
     $pagesBefore = healthTalkPageRequests();
     $rerun = runHealthTalkSync();
     expect($rerun->created)->toBe([])
@@ -319,6 +320,7 @@ it('never publishes an entry with an unresolved speaker: a changed speaker list 
 
     // Mapped later, the credit and the republish arrive without the page being fetched again
     mapHealthTalkSpeakers(['Riley Quinn' => 'person-nibefit']);
+    pinHealthTalkRevisitSlot();
     $pagesBefore = healthTalkPageRequests();
     $mapped = runHealthTalkSync();
 
@@ -337,6 +339,7 @@ it('re-resolves an existing entry when its mapping changes, without refetching t
     expect(healthTalkRequiredEntry('69402')->get('podcast_credits'))->toBe(['guest' => ['person-reyes']]);
 
     mapHealthTalkSpeakers(['Avery Stone, M.D.' => 'person-holt']);
+    pinHealthTalkRevisitSlot();
     $pagesBefore = healthTalkPageRequests();
     $report = runHealthTalkSync();
 

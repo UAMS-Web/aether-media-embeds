@@ -92,6 +92,8 @@ The 69 link-less episodes carry 66 distinct speakers. The resolution is tracked 
 
 An episode leaves the published set only by disappearing from the feed, with no tombstone and no notification. So the episode sync reconciles on a schedule: it creates new episodes, updates changed ones, unpublishes entries whose id has left the feed, and re-publishes those that return. Episodes are read from the feed, never from any other inventory of the catalog.
 
+An item page can change with no change to its feed item, so each run also refetches the pages of about one seventh of the unchanged episodes: every seventh one in id order, the next seventh on each completed run. A transcript or speaker list that differs replaces the stored one; an empty or failed page replaces nothing (UAMS-Web/aether-media-embeds#49, decided on UAMS-Web/uams-statamic#221).
+
 ## References
 
 - UAMS-Web/uams-statamic-archive#1803: the episode sync; UAMS-Web/uams-statamic-archive#1611: the `audio_series` `subtype` model; UAMS-Web/uams-statamic-archive#1487: `PodcastEpisode` and `PodcastSeries` JSON-LD.

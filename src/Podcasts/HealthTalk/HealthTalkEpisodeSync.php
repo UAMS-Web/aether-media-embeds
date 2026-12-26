@@ -17,7 +17,8 @@ use Statamic\Stache\Query\EntryQueryBuilder;
 /**
  * Reconciles the UAMS Health Talk `audio` entries with the podcast feed (UAMS-Web/uams-statamic-archive#1803).
  *
- * One run handles the four transitions the ticket names:
+ * One run handles the four transitions the ticket names, and revisits a slice of
+ * the unchanged episodes:
  *
  * - **New** -- a feed item with no entry is imported, but only once every
  *   speaker on its item page resolves. Otherwise nothing is created, not even
@@ -28,6 +29,12 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  *   roles and any segment rows an editor added, is left alone.
  * - **Departed** -- an entry whose id left the feed is unpublished, never deleted.
  * - **Returned** -- an unpublished entry whose id is back in the feed is re-published.
+ * - **Revisited** -- an item page can gain a transcript or change its speakers
+ *   with no change to the feed, so each run also fetches the pages of about one
+ *   seventh of the episodes whose feed metadata matches, and seven consecutive
+ *   runs cover them all (UAMS-Web/aether-media-embeds#49).
+ *
+ * An item page with no transcript or no speakers never erases the stored ones.
  *
  * Nothing changes when the feed cannot be fetched, is not 200, parses to zero
  * items, or would unpublish more entries than the configured threshold. Every
@@ -51,6 +58,16 @@ final class HealthTalkEpisodeSync
     public const string LOCK_KEY = 'uams_health_talk.sync';
 
     /**
+     * Cache key for the slice of episodes the next run revisits.
+     */
+    public const string REVISIT_SLOT_KEY = 'uams_health_talk.revisit_slot';
+
+    /**
+     * How many runs it takes to revisit every episode's item page once.
+     */
+    private const int REVISIT_RUNS = 7;
+
+    /**
      * Seconds the lock outlives a run that died without releasing it.
      */
     private const int LOCK_SECONDS = 3600;
@@ -68,7 +85,7 @@ final class HealthTalkEpisodeSync
      * @param  LoggerInterface  $log  Receives every transition
      * @param  array{collection: string, blueprint: string, site: string, series: string}  $destination  Where episodes live
      * @param  int  $maxUnpublishPerRun  A run that would unpublish more aborts
-     * @param  int  $pauseMs  Pause between item-page requests
+     * @param  int  $pauseMs  Pause between item-page requests, revisits included
      */
     public function __construct(
         private readonly HealthTalkClient $client,
@@ -172,12 +189,15 @@ final class HealthTalkEpisodeSync
             return;
         }
 
+        $slot = $this->revisitSlot($report);
+        $due = $this->dueForRevisit(\array_intersect_key($entries, $inFeed), $slot);
         $fetched = 0;
 
         foreach ($items as $item) {
             $entry = $entries[$item->sourceId] ?? null;
+            $unchanged = $entry instanceof Entry && $this->feedFieldsMatch($entry, $item);
 
-            if ($entry instanceof Entry && $this->feedFieldsMatch($entry, $item)) {
+            if ($unchanged && ! isset($due[$item->sourceId])) {
                 $this->reconcileCredits($entry, $item, false, $report);
 
                 continue;
@@ -191,11 +211,13 @@ final class HealthTalkEpisodeSync
                 $page = $this->pageParser->parse($this->client->itemPage($item->sourceId));
             } catch (HealthTalkSourceException $exception) {
                 $report->pageErrors[$item->sourceId] = $exception->getMessage();
-                $this->log->warning('UAMS Health Talk item page could not be fetched; its feed changes wait for the next run.', [
-                    'source_item_id' => $item->sourceId,
-                    'title' => $item->title,
-                    'error' => $exception->getMessage(),
-                ]);
+                $this->log->warning($unchanged
+                    ? 'UAMS Health Talk item page could not be fetched; it is revisited on a later run.'
+                    : 'UAMS Health Talk item page could not be fetched; its feed changes wait for the next run.', [
+                        'source_item_id' => $item->sourceId,
+                        'title' => $item->title,
+                        'error' => $exception->getMessage(),
+                    ]);
 
                 if ($entry instanceof Entry) {
                     $this->reconcileCredits($entry, $item, false, $report);
@@ -205,6 +227,12 @@ final class HealthTalkEpisodeSync
             }
 
             if ($entry instanceof Entry) {
+                if ($unchanged) {
+                    $this->reconcileCredits($entry, $item, $this->revisit($entry, $item, $page, $report), $report);
+
+                    continue;
+                }
+
                 $this->update($entry, $item, $page, $report);
                 $this->reconcileCredits($entry, $item, true, $report);
 
@@ -219,6 +247,9 @@ final class HealthTalkEpisodeSync
         }
 
         $report->mappingRowsAdded = $this->mappings->recordUnmapped($report->unresolvedSpeakers());
+
+        // Only a run that reached the end moves on, so an aborted one leaves its slice for the next
+        Cache::forever(self::REVISIT_SLOT_KEY, ($slot + 1) % self::REVISIT_RUNS);
 
         $this->log->info('UAMS Health Talk sync finished.', [
             'feed_items' => $report->feedItems,
@@ -277,6 +308,105 @@ final class HealthTalkEpisodeSync
         }
 
         return $bySourceId;
+    }
+
+    /**
+     * Which slice of episodes this run revisits.
+     *
+     * The stored number advances by one each completed run, so seven runs cover
+     * every slice whatever the schedule. With none stored (a first run, or a
+     * cleared cache) the day number seeds it, so a cache cleared every day still
+     * leaves a daily schedule moving through the slices.
+     */
+    private function revisitSlot(
+        HealthTalkSyncReport $report
+    ): int {
+        $stored = Cache::get(self::REVISIT_SLOT_KEY);
+
+        // A Redis store returns a stored number as a string
+        return \is_numeric($stored)
+            ? (int) $stored % self::REVISIT_RUNS
+            : \intdiv($report->ranAt->getTimestamp(), 86400) % self::REVISIT_RUNS;
+    }
+
+    /**
+     * The episodes in a slice, keyed by source id: every seventh one in id order.
+     *
+     * The feed's ids grow with each episode, so a new one joins at the end and
+     * moves no other episode to a different slice, and no slice holds more than
+     * a seventh of the episodes, rounded up.
+     *
+     * @param  array<array-key, Entry>  $entries  The episodes still in the feed, keyed by source id
+     * @return array<array-key, true>
+     */
+    private function dueForRevisit(
+        array $entries,
+        int $slot
+    ): array {
+        $sourceIds = \array_keys($entries);
+        \sort($sourceIds, SORT_NATURAL);
+
+        $due = [];
+
+        foreach ($sourceIds as $position => $sourceId) {
+            if ($position % self::REVISIT_RUNS === $slot) {
+                $due[$sourceId] = true;
+            }
+        }
+
+        return $due;
+    }
+
+    /**
+     * Apply what a revisited item page now says to an entry the feed left alone:
+     * a transcript that differs, and speakers that differ.
+     *
+     * Nothing is saved here: {@see reconcileCredits()} runs next and saves once.
+     *
+     * @return bool Whether any field was rewritten
+     */
+    private function revisit(
+        Entry $entry,
+        HealthTalkFeedItem $item,
+        HealthTalkItemPage $page,
+        HealthTalkSyncReport $report
+    ): bool {
+        $changed = false;
+
+        foreach ($this->pageOwned($this->fields()->feedOwned($item, $page)) as $key => $value) {
+            // Loose, as for show notes: the stored nodes need not list their keys in the converter's order
+            if ($entry->get($key) != $value) {
+                $entry->set($key, $value);
+                $changed = true;
+            }
+        }
+
+        if ($changed) {
+            $report->updated[] = $item->sourceId;
+            $this->log->info('UAMS Health Talk episode updated from its item page.', [
+                'source_item_id' => $item->sourceId,
+                'title' => $item->title,
+            ]);
+        }
+
+        return $changed;
+    }
+
+    /**
+     * The values among an episode's fields that come from its item page and that
+     * the page actually carries. A page without a transcript or without speakers
+     * gives nothing for them, so the stored ones stay.
+     *
+     * @param  array<string, mixed>  $fields
+     * @return array<string, mixed>
+     */
+    private function pageOwned(
+        array $fields
+    ): array {
+        return \array_filter(
+            \array_intersect_key($fields, \array_flip(HealthTalkEntryFields::PAGE_FIELDS)),
+            static fn (mixed $value): bool => $value !== null && $value !== []
+        );
     }
 
     /**
@@ -339,7 +469,10 @@ final class HealthTalkEpisodeSync
         HealthTalkItemPage $page,
         HealthTalkSyncReport $report
     ): void {
-        foreach ($this->fields()->feedOwned($item, $page) as $key => $value) {
+        $fields = $this->fields()->feedOwned($item, $page);
+        $feedOnly = \array_diff_key($fields, \array_flip(HealthTalkEntryFields::PAGE_FIELDS));
+
+        foreach ($feedOnly + $this->pageOwned($fields) as $key => $value) {
             $entry->set($key, $value);
         }
 

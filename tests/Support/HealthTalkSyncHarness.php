@@ -100,6 +100,7 @@ function healthTalkSyncSetUp(): void
     Cache::forget(HealthTalkEpisodeSync::LAST_REPORT_CACHE_KEY);
     Cache::forget(HealthTalkEpisodeSync::LAST_COMPLETED_REPORT_CACHE_KEY);
     Cache::lock(HealthTalkEpisodeSync::LOCK_KEY)->forceRelease();
+    Cache::forget(HealthTalkEpisodeSync::REVISIT_SLOT_KEY);
 
     fakeHealthTalk('');
     Http::preventStrayRequests();
@@ -177,6 +178,18 @@ function fakeHealthTalk(string $feed, int $feedStatus = 200, array $failingPages
     HealthTalkFakeSource::$failingPages = $failingPages;
     HealthTalkFakeSource::$pages = $pages;
     HealthTalkFakeSource::$failure = $failure;
+}
+
+/**
+ * Make the next run revisit this slice of the unchanged episodes.
+ *
+ * With nothing stored the day number picks the slice, so a test that counts
+ * requests pins it. The default, 6, is past every fixture episode: nothing is
+ * revisited.
+ */
+function pinHealthTalkRevisitSlot(int $slot = 6): void
+{
+    Cache::forever(HealthTalkEpisodeSync::REVISIT_SLOT_KEY, $slot);
 }
 
 /**
