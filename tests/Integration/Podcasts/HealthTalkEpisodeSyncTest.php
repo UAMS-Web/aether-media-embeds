@@ -455,3 +455,28 @@ it('is registered on the schedule, daily, from its configured cron', function ()
         ->and($events->first()?->expression)->toBe(config()->string('uams_health_talk.schedule.cron'))
         ->and(config('uams_health_talk.schedule.cron'))->toBe('30 4 * * *');
 });
+
+it('imports an episode whose mapped speaker is Withheld with that speaker uncredited, and drops a speaker withheld later', function (): void {
+    $stone = healthTalkPerson('person-stone');
+    $stone->set(HealthTalkSpeakerMappings::VISIBILITY_FIELD, HealthTalkSpeakerMappings::WITHHELD);
+    $stone->published(false);
+    $stone->saveQuietly();
+
+    mapHealthTalkSpeakers(['Avery Stone, M.D.' => 'person-stone']);
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+    $report = runHealthTalkSync();
+
+    expect($report->deferred)->toBe([])
+        ->and(healthTalkRequiredEntry('69402')->published())->toBeTrue()
+        ->and(healthTalkRequiredEntry('69402')->get('podcast_credits'))->toBe(['guest' => []])
+        ->and(healthTalkRequiredEntry('69184')->get('podcast_credits'))->toBe(['guest' => ['person-nibefit']])
+        ->and(array_column(healthTalkMappingRows(), 'disposition'))->toBe([HealthTalkSpeakerMappings::PERSON]);
+
+    // A credited speaker who later chooses Withheld is dropped on the next run
+    $nibefit = healthTalkPerson('person-nibefit');
+    $nibefit->set(HealthTalkSpeakerMappings::VISIBILITY_FIELD, HealthTalkSpeakerMappings::WITHHELD);
+    $nibefit->saveQuietly();
+    runHealthTalkSync();
+
+    expect(healthTalkRequiredEntry('69184')->get('podcast_credits'))->toBe(['guest' => []]);
+});

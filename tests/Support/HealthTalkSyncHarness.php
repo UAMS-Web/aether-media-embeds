@@ -260,6 +260,17 @@ function healthTalkRequiredEntry(string $sourceId): StatamicEntry
 }
 
 /**
+ * A `people` entry the setup saved, failing the test when there is none.
+ */
+function healthTalkPerson(string $id): StatamicEntry
+{
+    $person = Entry::find($id);
+    Assert::assertInstanceOf(StatamicEntry::class, $person, "No people entry {$id}.");
+
+    return $person;
+}
+
+/**
  * An episode's data as its file stores it.
  *
  * A query returns the very object the sync changed in memory, so a change the
