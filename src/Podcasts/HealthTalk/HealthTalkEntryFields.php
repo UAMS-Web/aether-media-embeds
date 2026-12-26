@@ -28,6 +28,11 @@ final readonly class HealthTalkEntryFields
     public const string AUDIO_SET = 'remote_audio';
 
     /**
+     * The fields whose values come from the item page rather than the feed.
+     */
+    public const array PAGE_FIELDS = ['episode_transcript', 'source_speaker_names', 'source_speaker_slugs'];
+
+    /**
      * Link schemes that survive the show-notes conversion.
      */
     private const array SAFE_LINK_SCHEMES = ['http', 'https', 'mailto'];

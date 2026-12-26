@@ -17,6 +17,17 @@ The UAMS Health Talk sync reads its settings from the `uams_health_talk` configu
 | `source.pause_ms` | `HEALTH_TALK_PAUSE_MS` | `500` | Milliseconds between episode-page requests. |
 | `source.audio_url_prefix` | `HEALTH_TALK_AUDIO_URL_PREFIX` | empty | Only an audio file URL starting with this prefix is stored. While it is empty, no audio URL is stored. |
 
+## Revisiting episode pages
+
+A transcript can be published, and a speaker added or removed, on an episode's page with no change to the feed. So each run takes one seventh of the feed and also fetches the pages of its episodes the feed left unchanged, and seven completed runs cover them all. On the daily schedule, a change on a page reaches the entry within about a week.
+
+- **Request budget:** one request for the feed, one for each new or changed episode, and at most a seventh of the existing episodes, rounded up. With the 119 episodes in the feed on 2026-12-26, that is 17 revisits a run, spaced by `source.pause_ms`.
+- **What a revisit writes:** a transcript or speaker list that differs from the stored one. A page with no transcript or no speakers, or one that cannot be fetched, leaves the stored values as they are, and a speaker the page no longer links keeps the stored provider slug.
+- **A withdrawn episode:** when an episode leaves the feed, the ones after it move to another seventh, so one of them can wait one extra rotation.
+- **Manual runs:** a run from the dashboard or the command line revisits the next seventh too, and counts as one of the seven.
+
+The slice the next run takes is kept in the site's cache. When the cache has none, the date picks it.
+
 ## Destination
 
 | Key | Default | Effect |
