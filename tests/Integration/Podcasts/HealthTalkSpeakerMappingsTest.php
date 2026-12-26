@@ -371,3 +371,76 @@ it('reads the people collection as people while people.collection is unusable', 
     'empty' => [''],
     'not a string' => [['people']],
 ]);
+
+/**
+ * Store a visibility level, and a published status, on the `person-a` entry.
+ */
+function setHealthTalkMappingVisibility(mixed $level, bool $published = true): void
+{
+    $person = Entry::find('person-a');
+    Assert::assertInstanceOf(StatamicEntry::class, $person);
+    $person->set(HealthTalkSpeakerMappings::VISIBILITY_FIELD, $level);
+    $person->published($published);
+    $person->saveQuietly();
+}
+
+it('credits a person at each visibility level but Withheld, by row and by slug', function (mixed $level): void {
+    setHealthTalkMappingVisibility($level);
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
+
+    $credited = ['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a'];
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', null)))->toBe($credited)
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('Linked', 'a-person')))->toBe($credited);
+})->with([
+    '1 Full' => ['full'],
+    '2 Listed' => ['listed'],
+    '3 References only' => ['references'],
+    'no level stored' => [null],
+    'a level it does not know' => ['hidden'],
+    'not a string' => [['withheld']],
+]);
+
+it('names no Withheld person, by row or by slug, published or draft', function (bool $published): void {
+    setHealthTalkMappingVisibility(HealthTalkSpeakerMappings::WITHHELD, $published);
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
+
+    $uncredited = ['status' => HealthTalkSpeakerMappings::NO_ENTRY, 'person' => null];
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', null)))->toBe($uncredited)
+        ->and(healthTalkMappings()->resolve(new HealthTalkSpeaker('Linked', 'a-person')))->toBe($uncredited);
+})->with([
+    'published' => [true],
+    'draft' => [false],
+]);
+
+it('credits a draft person below Withheld as before, by entry id', function (): void {
+    setHealthTalkMappingVisibility('listed', published: false);
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', null)))
+        ->toBe(['status' => HealthTalkSpeakerMappings::PERSON, 'person' => 'person-a']);
+});
+
+it('names nobody for a row mapped to a Withheld person, even when the page links someone else', function (): void {
+    setHealthTalkMappingVisibility(HealthTalkSpeakerMappings::WITHHELD);
+    saveHealthTalkMappingEntry('people', 'person-b', 'b-person');
+    storeHealthTalkMappingRows([healthTalkMappingRow('Mapped', HealthTalkSpeakerMappings::PERSON, ['person-a'])]);
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Mapped', 'b-person')))
+        ->toBe(['status' => HealthTalkSpeakerMappings::NO_ENTRY, 'person' => null]);
+});
+
+it('leaves a speaker unresolved when the person its slug finds carries no string id', function (): void {
+    $person = Entry::make();
+    Assert::assertInstanceOf(StatamicEntry::class, $person);
+    $person->collection('people');
+    $person->locale('default');
+    $person->id(7);
+    $person->slug('numbered-person');
+    $person->data(['title' => 'Numbered']);
+    $person->saveQuietly();
+
+    expect(healthTalkMappings()->resolve(new HealthTalkSpeaker('Numbered', 'numbered-person')))
+        ->toBe(['status' => 'unresolved', 'person' => null]);
+});

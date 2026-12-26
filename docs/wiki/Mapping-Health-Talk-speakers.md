@@ -9,6 +9,8 @@ The dashboard widget lists speaker names the sync could not resolve, and their e
 
 An episode is imported once every one of its speakers is mapped or marked *No entry expected*. A speaker marked *No entry expected* is left uncredited. Changing a mapping later updates the credits of the episodes already imported, on the next run.
 
+A person's public visibility level (the `visibility_level` field `uams-web/aether-people` adds to people entries) decides how they are credited. A person at *Withheld* is never credited, whether a row maps them or the episode page links their profile: the episode imports with that speaker left uncredited, as if the row said *No entry expected*. A person who chooses *Withheld* later loses the credit on the next run. At *Listed* and *References only* the person is credited, and their name shows without a link because they have no profile page.
+
 ## Reference
 
 - [Health Talk configuration](Health-Talk-configuration.md): `speaker_mappings.global` and `speaker_mappings.site`, and the `people.collection` setting speakers are resolved in.

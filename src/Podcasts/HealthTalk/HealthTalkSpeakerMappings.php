@@ -22,7 +22,14 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * 2. the `uamshealth.com/provider/<slug>/` slug the item page links for that
  *    speaker, when a `people` entry has that slug;
  *
- * and is otherwise unresolved. The rows live in a global set's replicator so
+ * and is otherwise unresolved. A person withheld from public view (visibility
+ * level 4, UAMS-Web/uams-statamic-archive#3145) resolves as "no entry expected"
+ * on either path, so the episode imports with that speaker uncredited rather
+ * than naming them or waiting on a row nobody should fill. The other levels
+ * credit the person as before: below Full the person has no profile URL, so
+ * the reference renders as their name without a link.
+ *
+ * The rows live in a global set's replicator so
  * editors maintain them without a deploy, and the sync appends a row for each
  * unresolved speaker so the backlog maintains itself.
  */
@@ -59,6 +66,22 @@ final class HealthTalkSpeakerMappings
     public const string DEFAULT_PEOPLE_COLLECTION = 'people';
 
     /**
+     * The `people` field holding a person's public visibility level.
+     *
+     * It is the field `uams-web/aether-people` defines (`PersonVisibility::FIELD`),
+     * read here by name so this add-on does not require that one.
+     */
+    public const string VISIBILITY_FIELD = 'visibility_level';
+
+    /**
+     * The stored visibility level under which a person appears nowhere, references included.
+     *
+     * Only this exact value withholds: a missing or unknown value reads as Full,
+     * as `PersonVisibility::fromStored()` reads it.
+     */
+    public const string WITHHELD = 'withheld';
+
+    /**
      * Rows keyed by exact speaker string, loaded once per instance.
      *
      * @var array<string, array{disposition: string, person: string|null}>|null
@@ -66,9 +89,9 @@ final class HealthTalkSpeakerMappings
     private ?array $rows = null;
 
     /**
-     * People entry ids keyed by slug, filled as they are looked up.
+     * People entries keyed by slug, filled as they are looked up.
      *
-     * @var array<string, string|null>
+     * @var array<string, Entry|null>
      */
     private array $peopleBySlug = [];
 
@@ -95,16 +118,20 @@ final class HealthTalkSpeakerMappings
             return ['status' => self::NO_ENTRY, 'person' => null];
         }
 
-        if ($row !== null && $row['disposition'] === self::PERSON && $row['person'] !== null && $this->personExists($row['person'])) {
-            return ['status' => self::PERSON, 'person' => $row['person']];
+        $person = $row !== null && $row['disposition'] === self::PERSON && $row['person'] !== null ? $this->person($row['person']) : null;
+
+        if (! $person instanceof Entry && $speaker->providerSlug !== null) {
+            $person = $this->personBySlug($speaker->providerSlug);
         }
 
-        if ($speaker->providerSlug !== null) {
-            $person = $this->personBySlug($speaker->providerSlug);
+        if ($person instanceof Entry && $person->get(self::VISIBILITY_FIELD) === self::WITHHELD) {
+            return ['status' => self::NO_ENTRY, 'person' => null];
+        }
 
-            if ($person !== null) {
-                return ['status' => self::PERSON, 'person' => $person];
-            }
+        $id = $person?->id();
+
+        if (\is_string($id)) {
+            return ['status' => self::PERSON, 'person' => $id];
         }
 
         return ['status' => 'unresolved', 'person' => null];
@@ -256,22 +283,22 @@ final class HealthTalkSpeakerMappings
     }
 
     /**
-     * Whether a mapped `people` entry still exists.
+     * The mapped `people` entry, or null when it no longer exists or is in another collection.
      */
-    private function personExists(
+    private function person(
         string $id
-    ): bool {
+    ): ?Entry {
         $entry = EntryFacade::find($id);
 
-        return $entry instanceof Entry && $entry->collectionHandle() === self::peopleCollection();
+        return $entry instanceof Entry && $entry->collectionHandle() === self::peopleCollection() ? $entry : null;
     }
 
     /**
-     * The `people` entry id with this slug, or null.
+     * The `people` entry with this slug, or null.
      */
     private function personBySlug(
         string $slug
-    ): ?string {
+    ): ?Entry {
         if (\array_key_exists($slug, $this->peopleBySlug)) {
             return $this->peopleBySlug[$slug];
         }
@@ -289,9 +316,7 @@ final class HealthTalkSpeakerMappings
 
         $entry = $query->first();
 
-        $id = $entry instanceof Entry ? $entry->id() : null;
-
-        return $this->peopleBySlug[$slug] = \is_string($id) ? $id : null;
+        return $this->peopleBySlug[$slug] = $entry instanceof Entry ? $entry : null;
     }
 
     /**
