@@ -325,9 +325,13 @@ final class HealthTalkEpisodeSync
         $stored = Cache::get(self::REVISIT_SLOT_KEY);
 
         // A Redis store returns a stored number as a string
-        return \is_numeric($stored)
-            ? (int) $stored % self::REVISIT_RUNS
-            : \intdiv($report->ranAt->getTimestamp(), 86400) % self::REVISIT_RUNS;
+        if (\is_numeric($stored)) {
+            // PHP reads a numeric string as its integer for `%`, so the cast changes no result
+            // @pest-mutate-ignore: RemoveIntegerCast
+            return (int) $stored % self::REVISIT_RUNS;
+        }
+
+        return \intdiv($report->ranAt->getTimestamp(), 86400) % self::REVISIT_RUNS;
     }
 
     /**
@@ -341,23 +345,20 @@ final class HealthTalkEpisodeSync
      * one of them by one rotation.
      *
      * @param  list<array-key>  $sourceIds  Every id in the feed
-     * @return array<array-key, true>
+     * @return array<array-key, int>
      */
     private function dueForRevisit(
         array $sourceIds,
         int $slot
     ): array {
+        // Sorting reindexes the list, so each key below is its position in id order
         \sort($sourceIds, SORT_NATURAL);
 
-        $due = [];
-
-        foreach ($sourceIds as $position => $sourceId) {
-            if ($position % self::REVISIT_RUNS === $slot) {
-                $due[$sourceId] = true;
-            }
-        }
-
-        return $due;
+        return \array_flip(\array_filter(
+            $sourceIds,
+            static fn (int $position): bool => $position % self::REVISIT_RUNS === $slot,
+            ARRAY_FILTER_USE_KEY
+        ));
     }
 
     /**
@@ -420,10 +421,17 @@ final class HealthTalkEpisodeSync
             $page->speakers
         );
 
-        return \array_filter(
-            \array_intersect_key($fields, \array_flip(HealthTalkEntryFields::PAGE_FIELDS)),
-            static fn (mixed $value): bool => $value !== null && $value !== []
-        );
+        $carried = [];
+
+        foreach (HealthTalkEntryFields::PAGE_FIELDS as $key) {
+            $value = $fields[$key] ?? null;
+
+            if ($value !== null && $value !== []) {
+                $carried[$key] = $value;
+            }
+        }
+
+        return $carried;
     }
 
     /**

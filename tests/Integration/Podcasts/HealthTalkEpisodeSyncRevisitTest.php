@@ -255,6 +255,7 @@ it('stores an unmapped speaker found on a revisit and keeps the previous guests'
 
     $stored = healthTalkStored('69402');
     expect($stored['source_speaker_names'] ?? null)->toBe(['Riley Quinn'])
+        ->and($stored['source_speaker_slugs'] ?? null)->toBe([''])
         ->and($stored['podcast_credits'] ?? null)->toBe(['guest' => ['person-stone']])
         ->and(healthTalkIds($report->heldCredits))->toBe(['69402'])
         ->and(array_column(healthTalkMappingRows(), 'speaker'))->toBe(['Riley Quinn']);
@@ -262,7 +263,8 @@ it('stores an unmapped speaker found on a revisit and keeps the previous guests'
 
 it('fetches at most a seventh of the episodes a run, and every one of them across seven', function (): void {
     // Ids of two lengths: in id order, not text order, each new episode joins at the end
-    $ids = array_map(strval(...), range(9992, 10007));
+    // Newest first, as the feed lists them, so the slices come from id order and not feed order
+    $ids = array_map(strval(...), range(10007, 9992));
     serveHealthTalkCopies($ids);
     runHealthTalkSync();
     expect(healthTalkEntryCount())->toBe(16);
@@ -274,7 +276,7 @@ it('fetches at most a seventh of the episodes a run, and every one of them acros
     }
 
     expect(max(array_map(count(...), $runs)))->toBe(3)
-        ->and($runs[0])->toBe(['9992', '9999', '10006'])
+        ->and($runs[0])->toBe(['10006', '9999', '9992'])
         ->and(array_sum(array_map(count(...), $runs)))->toBe(16)
         ->and(array_values(array_unique(array_merge(...$runs))))->toHaveCount(16);
 });
@@ -354,4 +356,36 @@ it('keeps every other episode in its slice when a deferred one is imported', fun
 
     // The import of 100 fetches its page too; the slice is 101 and 108 as before it
     expect(healthTalkPagesDuring(runHealthTalkSync(...)))->toBe(['100', '101', '108']);
+});
+
+it('takes a changed provider link from a revisited page', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    $page = str_replace('provider/avery-h-stone-jr/', 'provider/avery-stone/', healthTalkFixturePage('69402'));
+    fakeHealthTalk(healthTalkFeed(['69402']), pages: ['69402' => $page]);
+    pinHealthTalkRevisitSlot(0);
+    runHealthTalkSync();
+
+    expect(healthTalkStored('69402')['source_speaker_slugs'] ?? null)->toBe(['avery-stone']);
+});
+
+it('writes nothing when the stored transcript differs only in the order of its keys', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+
+    $entry = healthTalkRequiredEntry('69402');
+    $transcript = $entry->get('episode_transcript');
+    Assert::assertIsArray($transcript);
+    $reordered = array_map(
+        static fn (mixed $node): mixed => is_array($node) ? array_reverse($node, true) : $node,
+        $transcript
+    );
+    Assert::assertNotSame($transcript, $reordered);
+    $entry->set('episode_transcript', $reordered);
+    $entry->saveQuietly();
+
+    pinHealthTalkRevisitSlot(0);
+
+    expect(runHealthTalkSync()->updated)->toBe([]);
 });
