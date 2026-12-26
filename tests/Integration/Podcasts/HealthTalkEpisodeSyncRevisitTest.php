@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use PHPUnit\Framework\Assert;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEpisodeSync;
+use UAMSWeb\Aether\MediaEmbeds\Tests\Support\Doubles\HealthTalkFakeSource;
 use UAMSWeb\Aether\MediaEmbeds\Tests\Support\IsolatesStache;
 
 require_once __DIR__.'/../../Support/HealthTalkSyncHarness.php';
@@ -323,4 +324,34 @@ it('takes the slice from the day number when none is stored', function (): void 
     $this->travelTo(CarbonImmutable::parse('2025-12-27 23:59:59', 'UTC'));
     runHealthTalkSync();
     expect(Cache::get(HealthTalkEpisodeSync::REVISIT_SLOT_KEY))->toBe(3);
+});
+
+it('keeps a stored provider slug when a revisited page drops the link but keeps the name', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    runHealthTalkSync();
+    expect(healthTalkStored('69402')['source_speaker_slugs'] ?? null)->toBe(['avery-h-stone-jr']);
+
+    $page = str_replace('uamshealth.com/provider/', 'uamshealth.com/elsewhere/', healthTalkFixturePage('69402'));
+    fakeHealthTalk(healthTalkFeed(['69402']), pages: ['69402' => $page]);
+    pinHealthTalkRevisitSlot(0);
+    $report = runHealthTalkSync();
+
+    expect($report->updated)->toBe([])
+        ->and($report->heldCredits)->toBe([])
+        ->and(healthTalkStored('69402')['source_speaker_slugs'] ?? null)->toBe(['avery-h-stone-jr']);
+});
+
+it('keeps every other episode in its slice when a deferred one is imported', function (): void {
+    $ids = array_map(strval(...), range(100, 114));
+    serveHealthTalkCopies($ids);
+    HealthTalkFakeSource::$pages['100'] = healthTalkPageWithSpeakers('69402', 'Riley Quinn');
+    HealthTalkFakeSource::$pages['100'] = str_replace('uamshealth.com/provider/', 'uamshealth.com/elsewhere/', HealthTalkFakeSource::$pages['100']);
+    runHealthTalkSync();
+    expect(healthTalkEntry('100'))->toBeNull();
+
+    mapHealthTalkSpeakers(['Riley Quinn' => 'person-nibefit']);
+    pinHealthTalkRevisitSlot(1);
+
+    // The import of 100 fetches its page too; the slice is 101 and 108 as before it
+    expect(healthTalkPagesDuring(runHealthTalkSync(...)))->toBe(['100', '101', '108']);
 });

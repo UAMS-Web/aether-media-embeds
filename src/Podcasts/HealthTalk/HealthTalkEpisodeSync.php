@@ -30,11 +30,12 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * - **Departed** -- an entry whose id left the feed is unpublished, never deleted.
  * - **Returned** -- an unpublished entry whose id is back in the feed is re-published.
  * - **Revisited** -- an item page can gain a transcript or change its speakers
- *   with no change to the feed, so each run also fetches the pages of about one
- *   seventh of the episodes whose feed metadata matches, and seven consecutive
- *   runs cover them all (UAMS-Web/aether-media-embeds#49).
+ *   with no change to the feed, so each run takes one seventh of the feed and
+ *   also fetches the pages of its episodes whose feed metadata matches, and
+ *   seven consecutive runs cover them all (UAMS-Web/aether-media-embeds#49).
  *
- * An item page with no transcript or no speakers never erases the stored ones.
+ * An item page with no transcript or no speakers never erases the stored ones,
+ * and a speaker whose link is gone keeps the stored provider slug.
  *
  * Nothing changes when the feed cannot be fetched, is not 200, parses to zero
  * items, or would unpublish more entries than the configured threshold. Every
@@ -190,7 +191,7 @@ final class HealthTalkEpisodeSync
         }
 
         $slot = $this->revisitSlot($report);
-        $due = $this->dueForRevisit(\array_intersect_key($entries, $inFeed), $slot);
+        $due = $this->dueForRevisit(\array_keys($inFeed), $slot);
         $fetched = 0;
 
         foreach ($items as $item) {
@@ -330,20 +331,22 @@ final class HealthTalkEpisodeSync
     }
 
     /**
-     * The episodes in a slice, keyed by source id: every seventh one in id order.
+     * The feed ids in a slice, as keys: every seventh one in id order.
      *
      * The feed's ids grow with each episode, so a new one joins at the end and
-     * moves no other episode to a different slice, and no slice holds more than
-     * a seventh of the episodes, rounded up.
+     * moves no other to a different slice, and no slice holds more than a
+     * seventh of the feed, rounded up. The positions are counted over the whole
+     * feed, not over the entries, so importing a deferred episode moves nothing
+     * either. Only an id leaving the feed moves the later ones, which can delay
+     * one of them by one rotation.
      *
-     * @param  array<array-key, Entry>  $entries  The episodes still in the feed, keyed by source id
+     * @param  list<array-key>  $sourceIds  Every id in the feed
      * @return array<array-key, true>
      */
     private function dueForRevisit(
-        array $entries,
+        array $sourceIds,
         int $slot
     ): array {
-        $sourceIds = \array_keys($entries);
         \sort($sourceIds, SORT_NATURAL);
 
         $due = [];
@@ -373,7 +376,7 @@ final class HealthTalkEpisodeSync
     ): bool {
         $changed = false;
 
-        foreach ($this->pageOwned($this->fields()->feedOwned($item, $page)) as $key => $value) {
+        foreach ($this->pageOwned($entry, $page, $this->fields()->feedOwned($item, $page)) as $key => $value) {
             // Loose, as for show notes: the stored nodes need not list their keys in the converter's order
             if ($entry->get($key) != $value) {
                 $entry->set($key, $value);
@@ -395,14 +398,28 @@ final class HealthTalkEpisodeSync
     /**
      * The values among an episode's fields that come from its item page and that
      * the page actually carries. A page without a transcript or without speakers
-     * gives nothing for them, so the stored ones stay.
+     * gives nothing for them, so the stored ones stay, and a speaker the page
+     * no longer links keeps the slug the entry stored for that name.
      *
      * @param  array<string, mixed>  $fields
      * @return array<string, mixed>
      */
     private function pageOwned(
+        Entry $entry,
+        HealthTalkItemPage $page,
         array $fields
     ): array {
+        $storedSlugs = [];
+
+        foreach ($this->fields()->storedSpeakers($entry) as $speaker) {
+            $storedSlugs[$speaker->name] = $speaker->providerSlug;
+        }
+
+        $fields['source_speaker_slugs'] = \array_map(
+            static fn (HealthTalkSpeaker $speaker): string => $speaker->providerSlug ?? $storedSlugs[$speaker->name] ?? '',
+            $page->speakers
+        );
+
         return \array_filter(
             \array_intersect_key($fields, \array_flip(HealthTalkEntryFields::PAGE_FIELDS)),
             static fn (mixed $value): bool => $value !== null && $value !== []
@@ -472,7 +489,7 @@ final class HealthTalkEpisodeSync
         $fields = $this->fields()->feedOwned($item, $page);
         $feedOnly = \array_diff_key($fields, \array_flip(HealthTalkEntryFields::PAGE_FIELDS));
 
-        foreach ($feedOnly + $this->pageOwned($fields) as $key => $value) {
+        foreach ($feedOnly + $this->pageOwned($entry, $page, $fields) as $key => $value) {
             $entry->set($key, $value);
         }
 
