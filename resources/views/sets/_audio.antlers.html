@@ -66,12 +66,12 @@
 				}}
 				{{ $audio_title | attribute:title }}
 			>
-				<source src="{{ $audio_primary_src }}" type="{{ $audio_primary_type }}">
-				{{ if file && file_alternate }}<source src="{{ file_alternate }}" type="audio/ogg">{{ /if }}
+				<source src="{{ $audio_primary_src | sanitize }}" type="{{ $audio_primary_type }}">
+				{{ if file && file_alternate }}<source src="{{ file_alternate | sanitize }}" type="audio/ogg">{{ /if }}
 				<p class="entry-segment-media-player-fallback">
 					Your browser does not support the audio element.
 					<a
-						href="{{ $audio_download_href }}"
+						href="{{ $audio_download_href | sanitize }}"
 						download
 						aria-label="Download the audio file{{ if $audio_caption }} for {{ $audio_caption | sanitize }}{{ elseif $audio_title }} for {{ $audio_title | sanitize }}{{ /if }}"
 					>Download the audio file</a>

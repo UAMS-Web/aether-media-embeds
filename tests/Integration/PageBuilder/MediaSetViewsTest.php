@@ -281,3 +281,17 @@ it('prints a full-mode segment summary as text', function (): void {
     // Expect the summary as typed
     expect($out)->toContain('<div class="entry-segment-summary">Short&lt;b&gt;x&lt;/b&gt;</div>');
 });
+
+it('prints an address with quotation marks as typed', function (string $partial, array $values, string $typed): void {
+    /** @var array<string, mixed> $values */
+    $out = renderMediaPartial($partial, $values);
+
+    // Expect the quotes inside the attribute, wherever the address is printed
+    expect($out)->toContain('x&quot;y')
+        ->not->toContain($typed);
+})->with([
+    'a YouTube video' => ['sets/video', ['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=x"y'], 'x"y'],
+    'a Vimeo video' => ['sets/video', ['video_url' => 'https://vimeo.com/123456?h=x"y'], 'x"y'],
+    'a Box video' => ['sets/video', ['video_url' => 'https://app.box.com/shared/static/abc.mp4?h=x"y'], 'x"y'],
+    'a Box audio file' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc.mp3?h=x"y'], 'x"y'],
+]);

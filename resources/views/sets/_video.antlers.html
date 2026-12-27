@@ -57,14 +57,14 @@
 				}}
 				{{ title | attribute:title }}
 			>
-				<source src="{{ video_url }}" type="{{ video_url | box_mime }}">
+				<source src="{{ video_url | sanitize }}" type="{{ video_url | box_mime }}">
 				{{ if $caption_track_src }}
 					<track kind="captions" srclang="en" label="English" src="{{ $caption_track_src | sanitize }}">
 				{{ /if }}
 				<p>
 					Your browser does not support the video element.
 					<a
-						href="{{ video_url }}"
+						href="{{ video_url | sanitize }}"
 						download
 						aria-label="Download the video file{{ if caption }} for {{ caption | sanitize }}{{ elseif title }} for {{ title | sanitize }}{{ /if }}"
 					>Download the video file</a>
@@ -108,8 +108,8 @@
 					}}
 					x-data="liteVideo"
 					tabindex="-1"
-					data-video-url="{{ video_url }}"
-					data-embed-url="{{ $lite_embed_url }}"
+					data-video-url="{{ video_url | sanitize }}"
+					data-embed-url="{{ $lite_embed_url | sanitize }}"
 				>
 					<template x-if="!loaded">
 						<button
@@ -125,7 +125,7 @@
 					<template x-if="loaded">
 						<iframe
 							class="lite-video__player"
-							src="{{ $lite_autoplay_src }}"
+							src="{{ $lite_autoplay_src | sanitize }}"
 							{{ title | attribute:title }}
 							{{ frameborder | attribute:frameborder }}
 							{{ allow | attribute:allow }}
@@ -136,7 +136,7 @@
 					<noscript>
 						<iframe
 							class="lite-video__player"
-							src="{{ video_url | embed_url }}"
+							src="{{ video_url | embed_url | sanitize }}"
 							{{ title | attribute:title }}
 							{{ frameborder | attribute:frameborder }}
 							{{ allow | attribute:allow }}
@@ -153,7 +153,7 @@
 							(media_player_class ?? null)
 						] | classes | collapse_whitespace | attribute:class
 					}}
-					src="{{ video_url | embed_url }}"
+					src="{{ video_url | embed_url | sanitize }}"
 					{{ title | attribute:title }}
 					{{ frameborder | attribute:frameborder }}
 					{{ allow | attribute:allow }}
