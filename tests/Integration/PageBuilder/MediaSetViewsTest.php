@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
+use Statamic\Assets\AssetContainer;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Field;
+use Statamic\Fields\Value;
+use Statamic\Fieldtypes\Assets\Assets;
 use Statamic\Modifiers\Modifier;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\MediaEmbeds\Tests\Support\IsolatesStache;
 use UAMSWeb\Aether\PageBuilder\Modifiers\SafeButtonUrl;
+
+uses(IsolatesStache::class);
 
 /**
  * Stands in for the `rss_feed` tag with one feed item, so the block renders without a network read.
@@ -295,3 +304,29 @@ it('prints an address with quotation marks as typed', function (string $partial,
     'a Box video' => ['sets/video', ['video_url' => 'https://app.box.com/shared/static/abc.mp4?h=x"y'], 'x"y'],
     'a Box audio file' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc.mp3?h=x"y'], 'x"y'],
 ]);
+
+it('prints the address of an uploaded audio file', function (): void {
+    // Upload two files the way a site stores them
+    config(['filesystems.disks.media-audio' => ['driver' => 'local', 'root' => "{$this->host}/audio", 'url' => '/audio']]);
+    $container = new AssetContainer;
+    $container->handle('audio');
+    $container->disk('media-audio');
+    $container->save();
+    Storage::disk('media-audio')->put('one&two.mp3', 'x');
+    Storage::disk('media-audio')->put('one&two.ogg', 'x');
+
+    // Hand the set its files as its fields do
+    $field = new Assets;
+    $field->setField(new Field('file', ['type' => 'assets', 'container' => 'audio', 'max_files' => 1]));
+    $out = renderMediaPartial('sets/audio', [
+        'file' => new Value('one&two.mp3', 'file', $field),
+        'file_alternate' => new Value('one&two.ogg', 'file_alternate', $field),
+    ]);
+
+    File::deleteDirectory("{$this->host}/audio");
+
+    // Expect each file's own address
+    expect($out)->toContain('<source src="/audio/one%26two.mp3" type="audio/mpeg">')
+        ->toContain('<source src="/audio/one%26two.ogg" type="audio/ogg">')
+        ->toContain('href="/audio/one%26two.mp3"');
+});
