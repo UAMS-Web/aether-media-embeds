@@ -1,0 +1,30 @@
+# Temporary: shows that the video name tests fail with main's view and pass with this branch's.
+name: Probe video names
+on:
+  push:
+    branches: [probe-video-names]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          php-version: '8.5'
+      - name: The new tests with main's view
+        run: |
+          git show origin/main:resources/views/sets/_video.antlers.html > resources/views/sets/_video.antlers.html
+          git diff --stat
+          set +e
+          vendor/bin/pest tests/Integration/PageBuilder/MediaSetViewsTest.php > without.txt 2>&1
+          status=$?
+          cat without.txt
+          git checkout -- resources/views/sets/_video.antlers.html
+          test "$status" -ne 0
+      - name: The new tests with this branch's view
+        run: vendor/bin/pest tests/Integration/PageBuilder/MediaSetViewsTest.php
