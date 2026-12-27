@@ -15,6 +15,9 @@
 	{{ allow = null }}
 {{ /if }}
 {{ $embed_responsive_aspect_ratio = 'embed-responsive-' + ( aspect_ratio ?? '16by9' ) }}
+{{# Name the player after its title, else its caption: Simple Embed has no title field, and an unnamed frame fails WCAG 4.1.2 #}}
+{{ $video_label = title ? title : caption }}
+{{ $video_player_name = $video_label ? $video_label : 'Video' }}
 <figure
 	{{
 		[
@@ -55,7 +58,7 @@
 						(media_player_class ?? null)
 					] | classes | collapse_whitespace | attribute:class
 				}}
-				{{ title | attribute:title }}
+				{{ $video_player_name | attribute:title }}
 			>
 				<source src="{{ video_url | sanitize }}" type="{{ video_url | box_mime }}">
 				{{ if $caption_track_src }}
@@ -117,7 +120,7 @@
 							class="lite-video__trigger"
 							@click="load()"
 							:style="thumbnail ? ('background-image: url(' + thumbnail + ')') : ''"
-							aria-label="Play video{{ if title }}: {{ title | sanitize }}{{ /if }}"
+							aria-label="Play video{{ if $video_label }}: {{ $video_label | sanitize }}{{ /if }}"
 						>
 							<span class="lite-video__play" aria-hidden="true"></span>
 						</button>
@@ -126,7 +129,7 @@
 						<iframe
 							class="lite-video__player"
 							src="{{ $lite_autoplay_src | sanitize }}"
-							{{ title | attribute:title }}
+							{{ $video_player_name | attribute:title }}
 							{{ frameborder | attribute:frameborder }}
 							{{ allow | attribute:allow }}
 							{{ referrerpolicy | attribute:referrerpolicy }}
@@ -137,7 +140,7 @@
 						<iframe
 							class="lite-video__player"
 							src="{{ video_url | embed_url | sanitize }}"
-							{{ title | attribute:title }}
+							{{ $video_player_name | attribute:title }}
 							{{ frameborder | attribute:frameborder }}
 							{{ allow | attribute:allow }}
 							{{ referrerpolicy | attribute:referrerpolicy }}
@@ -154,7 +157,7 @@
 						] | classes | collapse_whitespace | attribute:class
 					}}
 					src="{{ video_url | embed_url | sanitize }}"
-					{{ title | attribute:title }}
+					{{ $video_player_name | attribute:title }}
 					{{ frameborder | attribute:frameborder }}
 					{{ allow | attribute:allow }}
 					{{ referrerpolicy | attribute:referrerpolicy }}
