@@ -18,6 +18,10 @@ The component runs on a wrapper with `x-data="liteVideo"` and a `data-video-url`
 
 The component never sets the player's `src`. The site's template renders the player `iframe` (class `lite-video__player`) with its `src` already set, and the component only reveals it. That is what lets the component work under `@alpinejs/csp`, which cannot touch an `iframe`. Give the template a `<noscript>` player too, so a page without JavaScript still plays the video.
 
+## Where the player's name comes from
+
+A screen reader announces the player and the play button by name. The add-on's own video view takes that name from the video's title, then from its caption, and otherwise names the player `Video` and the button `Play video`. **Simple Embed** has no title field, so give the video a caption that says which video it is. The view names Vimeo and Box players the same way.
+
 ## What it loads
 
 - The thumbnail, from `https://i.ytimg.com/vi/<id>/hqdefault.jpg`.
