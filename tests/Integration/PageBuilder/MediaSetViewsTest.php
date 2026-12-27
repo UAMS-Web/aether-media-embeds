@@ -190,6 +190,39 @@ it('renders a Box set as a native video with its external caption track', functi
         ->toContain('crossorigin');
 });
 
+it('names the player of every video source', function (string $partial, string $url, string $player, int $players, array $fields, string $name): void {
+    $out = renderMediaPartial($partial, ['url' => $url, 'embed_mode' => 'simple', ...$fields]);
+
+    // Expect every player to carry the name, the one inside <noscript> included (WCAG 4.1.2)
+    $found = preg_match_all('/<'.$player.'\b[^>]*>/', $out, $tags);
+
+    expect($found)->toBe($players)
+        ->and($tags[0])->each->toContain(' title="'.$name.'"');
+})->with([
+    'YouTube' => ['sets/youtube', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'iframe', 2],
+    'Vimeo' => ['sets/vimeo', 'https://vimeo.com/76979871', 'iframe', 1],
+    'Box' => ['sets/box', 'https://app.box.com/shared/static/abc123.mp4', 'video', 1],
+])->with([
+    'a title before a caption' => [['title' => 'A talk', 'caption' => 'Heart health'], 'A talk'],
+    'only a caption, as plain text' => [['title' => null, 'caption' => 'Heart "health" & you'], 'Heart &quot;health&quot; &amp; you'],
+    'neither' => [['title' => null, 'caption' => null], 'Video'],
+]);
+
+it('names the play button after its video', function (?string $title, ?string $caption, string $label): void {
+    $out = renderMediaPartial('sets/youtube', [
+        'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'embed_mode' => 'simple',
+        'title' => $title,
+        'caption' => $caption,
+    ]);
+
+    expect($out)->toContain('aria-label="'.$label.'"');
+})->with([
+    'a title before a caption' => ['A talk', 'Heart health', 'Play video: A talk'],
+    'only a caption, as plain text' => [null, 'Heart "health" & you', 'Play video: Heart &quot;health&quot; &amp; you'],
+    'neither' => [null, null, 'Play video'],
+]);
+
 it('renders an audio set from a Box URL as a native audio player', function (): void {
     $out = renderMediaPartial('sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc123.mp3', 'title' => 'An episode']);
 
