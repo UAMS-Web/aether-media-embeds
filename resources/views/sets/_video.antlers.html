@@ -59,7 +59,7 @@
 			>
 				<source src="{{ video_url }}" type="{{ video_url | box_mime }}">
 				{{ if $caption_track_src }}
-					<track kind="captions" srclang="en" label="English" src="{{ $caption_track_src }}">
+					<track kind="captions" srclang="en" label="English" src="{{ $caption_track_src | sanitize }}">
 				{{ /if }}
 				<p>
 					Your browser does not support the video element.
@@ -163,9 +163,12 @@
 			{{ /if }}
 		</div>
 	{{ /if }}
+	{{# The host's caption partial prints markup as it is given, so the plain text is escaped here. #}}
+	{{ $video_caption_text = caption ? ( caption | sanitize ) : null }}
 	{{
 		partial:typography/caption
 		as="figcaption"
+		:caption="$video_caption_text"
 		class="embed-video-caption"
 		:hide="caption_hide"
 	}}

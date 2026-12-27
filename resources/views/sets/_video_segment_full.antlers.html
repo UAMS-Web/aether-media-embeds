@@ -10,7 +10,7 @@
 {{ $video_name = caption ? caption : title }}
 
 {{ if excerpt }}
-	<div class="entry-segment-summary">{{ excerpt }}</div>
+	<div class="entry-segment-summary">{{ excerpt | sanitize }}</div>
 {{ /if }}
 
 {{ if hide_creator_query != true && creator }}

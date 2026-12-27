@@ -252,3 +252,32 @@ it('hides the RSS block when a required field or a switched-on link field is mis
     'link text' => [[...mediaRssLinkFields(), 'more_button_text' => null]],
     'link url' => [[...mediaRssLinkFields(), 'more_button_url' => null]],
 ]);
+
+it('hands the caption partial and prints the summary as text, escaped once', function (string $partial, array $values): void {
+    // Print the caption the way the host does: as it is given
+    file_put_contents("{$this->host}/typography/_caption.antlers.html", '<figcaption>{{ caption }}</figcaption>');
+
+    /** @var array<string, mixed> $values */
+    $out = renderMediaPartial($partial, $values);
+
+    // Expect the caption as typed, with no tag of its own
+    expect($out)->toContain('<figcaption>Watch&lt;b&gt;this&lt;/b&gt;&amp;</figcaption>')
+        ->not->toContain('<b>')
+        ->not->toContain('&amp;amp;');
+})->with([
+    'a video caption' => ['sets/youtube', ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'caption' => 'Watch<b>this</b>&amp;', 'embed_mode' => 'simple']],
+    'an audio caption' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc123.mp3', 'caption' => 'Watch<b>this</b>&amp;']],
+    'an audio excerpt used as the caption' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc123.mp3', 'excerpt_override' => 'Watch<b>this</b>&amp;']],
+]);
+
+it('prints a full-mode segment summary as text', function (): void {
+    $out = renderMediaPartial('sets/youtube', [
+        'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'title' => 'A talk',
+        'embed_mode' => 'full',
+        'excerpt' => 'Short<b>x</b>',
+    ]);
+
+    // Expect the summary as typed
+    expect($out)->toContain('<div class="entry-segment-summary">Short&lt;b&gt;x&lt;/b&gt;</div>');
+});

@@ -31,6 +31,8 @@
 	Use private vars — never mutate the cascade `title`/`caption`. #}}
 {{ $audio_title = title ? title : title_override }}
 {{ $audio_caption = caption ? caption : excerpt_override }}
+{{# The host's caption partial prints markup as it is given, so the plain text is escaped here. #}}
+{{ $audio_caption_text = $audio_caption ? ( $audio_caption | sanitize ) : null }}
 <figure
 	{{
 		[
@@ -81,7 +83,7 @@
 	{{
 		partial:typography/caption
 		as="figcaption"
-		:caption="$audio_caption"
+		:caption="$audio_caption_text"
 		:hide="caption_hide"
 	}}
 </figure>
