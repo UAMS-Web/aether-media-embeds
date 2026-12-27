@@ -190,8 +190,8 @@ it('renders a Box set as a native video with its external caption track', functi
         ->toContain('crossorigin');
 });
 
-it('names the player of every video source', function (string $partial, string $url, string $player, int $players, array $fields, string $name): void {
-    $out = renderMediaPartial($partial, ['url' => $url, 'embed_mode' => 'simple', ...$fields]);
+it('names the player of every video source', function (string $partial, string $url, string $player, int $players, ?string $title, ?string $caption, string $name): void {
+    $out = renderMediaPartial($partial, ['url' => $url, 'embed_mode' => 'simple', 'title' => $title, 'caption' => $caption]);
 
     // Expect every player to carry the name, the one inside <noscript> included (WCAG 4.1.2)
     $found = preg_match_all('/<'.$player.'\b[^>]*>/', $out, $tags);
@@ -203,9 +203,9 @@ it('names the player of every video source', function (string $partial, string $
     'Vimeo' => ['sets/vimeo', 'https://vimeo.com/76979871', 'iframe', 1],
     'Box' => ['sets/box', 'https://app.box.com/shared/static/abc123.mp4', 'video', 1],
 ])->with([
-    'a title before a caption' => [['title' => 'A talk', 'caption' => 'Heart health'], 'A talk'],
-    'only a caption, as plain text' => [['title' => null, 'caption' => 'Heart "health" & you'], 'Heart &quot;health&quot; &amp; you'],
-    'neither' => [['title' => null, 'caption' => null], 'Video'],
+    'a title before a caption' => ['A talk', 'Heart health', 'A talk'],
+    'only a caption, as plain text' => [null, 'Heart "health" & you', 'Heart &quot;health&quot; &amp; you'],
+    'neither' => [null, null, 'Video'],
 ]);
 
 it('names the play button after its video', function (?string $title, ?string $caption, string $label): void {
