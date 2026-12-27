@@ -318,6 +318,7 @@ it('prints the address of an uploaded audio file', function (): void {
     // Hand the set its files as its fields do
     $field = new Assets;
     $field->setField(new Field('file', ['type' => 'assets', 'container' => 'audio', 'max_files' => 1]));
+
     $out = renderMediaPartial('sets/audio', [
         'file' => new Value('one&two.mp3', 'file', $field),
         'file_alternate' => new Value('one&two.ogg', 'file_alternate', $field),
