@@ -2,12 +2,21 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
 use Illuminate\View\FileViewFinder;
+use Statamic\Assets\AssetContainer;
 use Statamic\Facades\Antlers;
+use Statamic\Fields\Field;
+use Statamic\Fields\Value;
+use Statamic\Fieldtypes\Assets\Assets;
 use Statamic\Modifiers\Modifier;
 use Statamic\Tags\Tags;
+use UAMSWeb\Aether\MediaEmbeds\Tests\Support\IsolatesStache;
 use UAMSWeb\Aether\PageBuilder\Modifiers\SafeButtonUrl;
+
+uses(IsolatesStache::class);
 
 /**
  * Stands in for the `rss_feed` tag with one feed item, so the block renders without a network read.
@@ -252,3 +261,73 @@ it('hides the RSS block when a required field or a switched-on link field is mis
     'link text' => [[...mediaRssLinkFields(), 'more_button_text' => null]],
     'link url' => [[...mediaRssLinkFields(), 'more_button_url' => null]],
 ]);
+
+it('hands the caption partial and prints the summary as text, escaped once', function (string $partial, array $values): void {
+    // Print the caption the way the host does: as it is given
+    file_put_contents("{$this->host}/typography/_caption.antlers.html", '<figcaption>{{ caption }}</figcaption>');
+
+    /** @var array<string, mixed> $values */
+    $out = renderMediaPartial($partial, $values);
+
+    // Expect the caption as typed, with no tag of its own
+    expect($out)->toContain('<figcaption>Watch&lt;b&gt;this&lt;/b&gt;&amp;</figcaption>')
+        ->not->toContain('<b>')
+        ->not->toContain('&amp;amp;');
+})->with([
+    'a video caption' => ['sets/youtube', ['url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'caption' => 'Watch<b>this</b>&amp;', 'embed_mode' => 'simple']],
+    'an audio caption' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc123.mp3', 'caption' => 'Watch<b>this</b>&amp;']],
+    'an audio excerpt used as the caption' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc123.mp3', 'excerpt_override' => 'Watch<b>this</b>&amp;']],
+]);
+
+it('prints a full-mode segment summary as text', function (): void {
+    $out = renderMediaPartial('sets/youtube', [
+        'url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        'title' => 'A talk',
+        'embed_mode' => 'full',
+        'excerpt' => 'Short<b>x</b>',
+    ]);
+
+    // Expect the summary as typed
+    expect($out)->toContain('<div class="entry-segment-summary">Short&lt;b&gt;x&lt;/b&gt;</div>');
+});
+
+it('prints an address with quotation marks as typed', function (string $partial, array $values, string $typed): void {
+    /** @var array<string, mixed> $values */
+    $out = renderMediaPartial($partial, $values);
+
+    // Expect the quotes inside the attribute, wherever the address is printed
+    expect($out)->toContain('x&quot;y')
+        ->not->toContain($typed);
+})->with([
+    'a YouTube video' => ['sets/video', ['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=x"y'], 'x"y'],
+    'a Vimeo video' => ['sets/video', ['video_url' => 'https://vimeo.com/123456?h=x"y'], 'x"y'],
+    'a Box video' => ['sets/video', ['video_url' => 'https://app.box.com/shared/static/abc.mp4?h=x"y'], 'x"y'],
+    'a Box audio file' => ['sets/audio', ['audio_url' => 'https://app.box.com/shared/static/abc.mp3?h=x"y'], 'x"y'],
+]);
+
+it('prints the address of an uploaded audio file', function (): void {
+    // Upload two files the way a site stores them
+    config(['filesystems.disks.media-audio' => ['driver' => 'local', 'root' => "{$this->host}/audio", 'url' => '/audio']]);
+    $container = new AssetContainer;
+    $container->handle('audio');
+    $container->disk('media-audio');
+    $container->save();
+    Storage::disk('media-audio')->put('one&two.mp3', 'x');
+    Storage::disk('media-audio')->put('one&two.ogg', 'x');
+
+    // Hand the set its files as its fields do
+    $field = new Assets;
+    $field->setField(new Field('file', ['type' => 'assets', 'container' => 'audio', 'max_files' => 1]));
+
+    $out = renderMediaPartial('sets/audio', [
+        'file' => new Value('one&two.mp3', 'file', $field),
+        'file_alternate' => new Value('one&two.ogg', 'file_alternate', $field),
+    ]);
+
+    File::deleteDirectory("{$this->host}/audio");
+
+    // Expect each file's own address
+    expect($out)->toContain('<source src="/audio/one%26two.mp3" type="audio/mpeg">')
+        ->toContain('<source src="/audio/one%26two.ogg" type="audio/ogg">')
+        ->toContain('href="/audio/one%26two.mp3"');
+});
