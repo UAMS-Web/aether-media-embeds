@@ -37,7 +37,7 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * An item page with no transcript or no speakers never erases the stored ones,
  * and a speaker whose link is gone keeps the stored provider slug.
  *
- * Nothing changes when the feed cannot be fetched, is not 200, parses to zero
+ * Nothing changes when an address is unset, the feed cannot be fetched, is not 200, parses to zero
  * items, or would unpublish more entries than the configured threshold. Every
  * publication transition is logged with the episode id, title and direction.
  */
@@ -140,6 +140,8 @@ final class HealthTalkEpisodeSync
         HealthTalkSyncReport $report
     ): void {
         try {
+            // An unset item page address would otherwise read as every page failing
+            $this->client->assertConfigured();
             $items = $this->feedParser->parse($this->client->feed());
         } catch (HealthTalkSourceException $healthTalkSourceException) {
             $this->abort($report, $healthTalkSourceException->getMessage());

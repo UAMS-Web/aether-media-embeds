@@ -106,7 +106,6 @@ it('ships the site schedule, destination, mappings and unpublish defaults', func
             'collection' => 'clinical_resources',
             'blueprint' => 'audio',
             'site' => 'health',
-            'taxonomy' => 'audio_series',
             'series' => 'uams-health-talk',
         ])
         ->and(config('uams_health_talk.speaker_mappings'))->toBe(['global' => 'podcast_speaker_mappings', 'site' => 'default'])

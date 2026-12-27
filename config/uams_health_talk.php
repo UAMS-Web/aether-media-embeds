@@ -80,7 +80,7 @@ return [
     |--------------------------------------------------------------------------
     |
     | Where episodes are stored: entries of this collection and blueprint, on
-    | this site, in this term of this taxonomy. The defaults are the UAMS
+    | this site, in this series term. The defaults are the UAMS
     | site's `clinical_resources` `audio` entries on the `health` site, in the
     | `uams-health-talk` `audio_series` term. The add-on creates none of them.
     |
@@ -90,7 +90,6 @@ return [
         'collection' => 'clinical_resources',
         'blueprint' => 'audio',
         'site' => 'health',
-        'taxonomy' => 'audio_series',
         'series' => 'uams-health-talk',
     ],
 

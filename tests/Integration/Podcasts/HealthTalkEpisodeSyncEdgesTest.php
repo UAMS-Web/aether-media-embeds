@@ -282,3 +282,34 @@ it('republishes a returning episode whose item page fails', function (): void {
         ->and($report->republished)->toBe(['69402'])
         ->and(healthTalkRequiredEntry('69402')->published())->toBeTrue();
 });
+
+it('aborts before the first change when an address is unset', function (string $key, string $variable): void {
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']));
+    runHealthTalkSync();
+    $completed = Cache::get(HealthTalkEpisodeSync::LAST_COMPLETED_REPORT_CACHE_KEY);
+    $requests = count(Http::recorded());
+
+    // One episode left the feed, so a run that went ahead would unpublish it
+    config()->set($key, '');
+    fakeHealthTalk(healthTalkFeed(['69402']));
+    $report = runHealthTalkSync();
+
+    expect($report->aborted)->toBe("The UAMS Health Talk source is not configured: set {$variable}.")
+        ->and(healthTalkRequiredEntry('69184')->published())->toBeTrue()
+        ->and(count(Http::recorded()))->toBe($requests)
+        ->and(Cache::get(HealthTalkEpisodeSync::LAST_COMPLETED_REPORT_CACHE_KEY))->toBe($completed);
+})->with([
+    'no feed URL' => ['uams_health_talk.source.feed_url', 'HEALTH_TALK_FEED_URL'],
+    'no item URL' => ['uams_health_talk.source.item_url', 'HEALTH_TALK_ITEM_URL'],
+]);
+
+it('completes a run in which one item page fails, and keeps it as the last completed one', function (): void {
+    fakeHealthTalk(healthTalkFeed(['69402', '69184']), failingPages: ['69184']);
+
+    $report = runHealthTalkSync();
+
+    expect($report->completed())->toBeTrue()
+        ->and(healthTalkIds($report->pageErrors))->toBe(['69184'])
+        ->and($report->created)->toBe(['69402'])
+        ->and(Cache::get(HealthTalkEpisodeSync::LAST_COMPLETED_REPORT_CACHE_KEY))->toBe($report->toArray());
+});

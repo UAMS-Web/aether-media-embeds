@@ -118,3 +118,12 @@ it('raises a source exception naming the variable, and sends nothing, while a UR
     'blank feed URL' => ['  ', HEALTH_TALK_CLIENT_ITEM_PATTERN, 'feed', 'HEALTH_TALK_FEED_URL'],
     'empty item URL' => [HEALTH_TALK_CLIENT_FEED_URL, '', 'item', 'HEALTH_TALK_ITEM_URL'],
 ]);
+
+it('names the feed variable first when both addresses are unset', function (): void {
+    $sent = [];
+    $client = healthTalkClient(fn (): mixed => HttpFactory::response('ok', 200), $sent, feedUrl: '', itemPattern: '');
+
+    expect(fn () => $client->assertConfigured())
+        ->toThrow(HealthTalkSourceException::class, 'set HEALTH_TALK_FEED_URL.')
+        ->and($sent)->toBe([]);
+});

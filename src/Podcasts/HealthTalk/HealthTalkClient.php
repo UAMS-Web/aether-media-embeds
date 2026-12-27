@@ -12,7 +12,8 @@ use Throwable;
  *
  * Both URLs come from `config/uams_health_talk.php` and are never editor
  * supplied, so they need no outbound-URL guard. An unset URL is raised before
- * any request is made, naming the environment variable that sets it. A failure of any kind -- a
+ * any request is made, naming the environment variable that sets it, and
+ * {@see HealthTalkClient::assertConfigured()} checks both at once. A failure of any kind -- a
  * transport error, a timeout or a non-200 -- is raised as one exception type,
  * because the sync's only safe response to any of them is to change nothing.
  */
@@ -30,6 +31,17 @@ final readonly class HealthTalkClient
         private string $itemUrlPattern,
         private int $timeout
     ) {}
+
+    /**
+     * Check that both addresses are set, before a run relies on either.
+     *
+     * @throws HealthTalkSourceException When the feed URL or the item page URL is unset
+     */
+    public function assertConfigured(): void
+    {
+        $this->configured($this->feedUrl, 'HEALTH_TALK_FEED_URL');
+        $this->configured($this->itemUrlPattern, 'HEALTH_TALK_ITEM_URL');
+    }
 
     /**
      * The feed body.
