@@ -69,7 +69,6 @@ See [Validation rules and modifier](Validation-rules-and-modifier.md).
 | `uams_health_talk.destination.collection` | |
 | `uams_health_talk.destination.blueprint` | |
 | `uams_health_talk.destination.site` | |
-| `uams_health_talk.destination.taxonomy` | |
 | `uams_health_talk.destination.series` | |
 | `uams_health_talk.speaker_mappings.global` | |
 | `uams_health_talk.speaker_mappings.site` | |

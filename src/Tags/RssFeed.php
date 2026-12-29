@@ -26,7 +26,7 @@ use UAMSWeb\Aether\Shared\Tags\TagParam;
  * zero or negative, each request fetches the feed without caching.
  *
  * Usage:
- *   {{ rss_feed url="https://example.com/feed" limit="5" }}
+ *   {{ rss_feed url="https://example.com/feed" limit="5" as="items" }}
  *     {{ items }}
  *       {{ title }}
  *       {{ permalink }}

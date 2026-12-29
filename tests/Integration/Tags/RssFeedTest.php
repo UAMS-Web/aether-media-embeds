@@ -743,3 +743,28 @@ it('returns no results for an RSS document with no channel', function (): void {
 
     expect(rssFeedTagResult(['url' => 'https://feed.test/a.xml']))->toBe(RSS_FEED_NO_RESULTS);
 });
+
+it('prints every item from the documented example as written', function (string $source): void {
+    Http::fake(['https://example.com/feed.xml' => Http::response(<<<'XML'
+<?xml version="1.0"?>
+<rss version="2.0"><channel><title>Feed</title>
+<item><title>First item</title></item>
+<item><title>Second item</title></item>
+</channel></rss>
+XML, 200)]);
+
+    // Take the example out of the file itself, without a docblock's leading asterisks
+    $text = (string) preg_replace('/^ \* ?/m', '', (string) file_get_contents(__DIR__.'/../../../'.$source));
+    preg_match('/\{\{ rss_feed url=.*?\{\{ \/rss_feed \}\}/s', $text, $example);
+
+    $out = (string) Antlers::parse(
+        str_replace('https://example.com/feed"', 'https://example.com/feed.xml"', $example[0] ?? ''),
+        [],
+        true
+    );
+
+    expect($out)->toContain('First item')->toContain('Second item');
+})->with([
+    'the class docblock' => ['src/Tags/RssFeed.php'],
+    'the wiki page' => ['docs/wiki/RSS-feed-tag.md'],
+]);

@@ -12,7 +12,7 @@ The UAMS Health Talk sync reads its settings from the `uams_health_talk` configu
 | Key | Environment variable | Default | Effect |
 | --- | --- | --- | --- |
 | `source.feed_url` | `HEALTH_TALK_FEED_URL` | empty | The podcast's RSS feed. A run stops before any request while it is empty. |
-| `source.item_url` | `HEALTH_TALK_ITEM_URL` | empty | An episode page's URL, with `%s` where the episode id goes. A run stops while it is empty. |
+| `source.item_url` | `HEALTH_TALK_ITEM_URL` | empty | An episode page's URL, with `%s` where the episode id goes. A run stops before any request while it is empty. |
 | `source.timeout` | `HEALTH_TALK_TIMEOUT` | `30` | Seconds before a request is abandoned. |
 | `source.pause_ms` | `HEALTH_TALK_PAUSE_MS` | `500` | Milliseconds between episode-page requests. |
 | `source.audio_url_prefix` | `HEALTH_TALK_AUDIO_URL_PREFIX` | empty | Only an audio file URL starting with this prefix is stored. While it is empty, no audio URL is stored. |
@@ -35,7 +35,6 @@ The slice the next run takes is kept in the site's cache. When the cache has non
 | `destination.collection` | `clinical_resources` | The collection episodes are stored in. |
 | `destination.blueprint` | `audio` | The blueprint of each episode entry. |
 | `destination.site` | `health` | The site the entries are on. |
-| `destination.taxonomy` | `audio_series` | The taxonomy of the series term. |
 | `destination.series` | `uams-health-talk` | The series term every episode is filed under. |
 
 The add-on creates none of them.
