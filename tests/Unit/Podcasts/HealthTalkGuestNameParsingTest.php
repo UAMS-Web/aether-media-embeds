@@ -87,6 +87,7 @@ it('pairs speakers with guest-list names by position when each pair shares a las
     'a suffix in both' => ['Harper Quill Jr., MD', 'Quill Jr., Harper'],
     'a suffix on the page only' => ['Harper Quill III', 'Quill, Harper'],
     'a suffix on the list only' => ['Harper Quill, MD', 'Quill Sr, Harper'],
+    'two suffixes and a space before the comma' => ['Harper Quill Jr. III , MD', 'Quill, Harper'],
 ]);
 
 it('pairs nothing when the lists differ in length or a pair shares no last name', function (array $speakers, array $guests): void {

@@ -10,9 +10,10 @@ namespace UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk;
 final readonly class HealthTalkItemPage
 {
     /**
-     * A name suffix, which is not the last name it follows.
+     * What separates the words of a lowercased name. A trailing suffix, which is
+     * not the last name it follows, is part of the separator and so dropped.
      */
-    private const string SUFFIX = '/^(?:jr\.?|sr\.?|ii|iii|iv)$/iu';
+    private const string WORD_BREAK = '/(?:\s+(?:jr\.?|sr\.?|ii|iii|iv))+\s*$|\s+/u';
 
     /**
      * @param  list<HealthTalkSpeaker>  $speakers  Featured speakers, in page order
@@ -63,12 +64,6 @@ final readonly class HealthTalkItemPage
     private static function nameWords(
         string $name
     ): array {
-        $words = \preg_split('/\s+/u', \mb_strtolower(\explode(',', $name)[0]), flags: PREG_SPLIT_NO_EMPTY) ?: [];
-
-        while ($words !== [] && \preg_match(self::SUFFIX, $words[\count($words) - 1]) === 1) {
-            \array_pop($words);
-        }
-
-        return $words;
+        return \preg_split(self::WORD_BREAK, \mb_strtolower(\explode(',', $name)[0]), flags: PREG_SPLIT_NO_EMPTY) ?: [];
     }
 }
