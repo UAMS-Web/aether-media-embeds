@@ -31,4 +31,11 @@ final class HealthTalkFakeSource
      * @var array<int|string, string>
      */
     public static array $pages = [];
+
+    /**
+     * Item JSON bodies, by item id; an id with none answers 404.
+     *
+     * @var array<int|string, string>
+     */
+    public static array $json = [];
 }

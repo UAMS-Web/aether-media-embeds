@@ -18,7 +18,10 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * Resolution never guesses by name. A speaker resolves in this order:
  *
  * 1. a mapping row whose speaker string matches exactly, either to a `people`
- *    entry or to "no entry expected";
+ *    entry or to "no entry expected": first the name the item page shows, then
+ *    the same speaker's name in the player's guest list
+ *    (UAMS-Web/aether-media-embeds#70). A row still not yet mapped is passed
+ *    over;
  * 2. the `uamshealth.com/provider/<slug>/` slug the item page links for that
  *    speaker, when a `people` entry has that slug;
  *
@@ -112,13 +115,14 @@ final class HealthTalkSpeakerMappings
     public function resolve(
         HealthTalkSpeaker $speaker
     ): array {
-        $row = $this->rows()[$speaker->name] ?? null;
+        $row = $this->filledRow($speaker->name)
+            ?? ($speaker->guestName === null ? null : $this->filledRow($speaker->guestName));
 
         if ($row !== null && $row['disposition'] === self::NO_ENTRY) {
             return ['status' => self::NO_ENTRY, 'person' => null];
         }
 
-        $person = $row !== null && $row['disposition'] === self::PERSON && $row['person'] !== null ? $this->person($row['person']) : null;
+        $person = $row === null || $row['person'] === null ? null : $this->person($row['person']);
 
         if (! $person instanceof Entry && $speaker->providerSlug !== null) {
             $person = $this->personBySlug($speaker->providerSlug);
@@ -219,6 +223,24 @@ final class HealthTalkSpeakerMappings
         $url = $variables instanceof Variables ? $variables->editUrl() : null;
 
         return \is_string($url) ? $url : null;
+    }
+
+    /**
+     * The row for exactly this text that says something: "no entry expected", or
+     * a chosen person.
+     *
+     * @return array{disposition: string, person: string|null}|null
+     */
+    private function filledRow(
+        string $text
+    ): ?array {
+        $row = $this->rows()[$text] ?? null;
+
+        if ($row === null) {
+            return null;
+        }
+
+        return $row['disposition'] === self::NO_ENTRY || ($row['disposition'] === self::PERSON && $row['person'] !== null) ? $row : null;
     }
 
     /**

@@ -30,6 +30,7 @@ it('reads a new report as completed with nothing done', function (): void {
         'deferred' => [],
         'held_credits' => [],
         'page_errors' => [],
+        'unpaired_guests' => [],
         'mapping_rows_added' => 0,
     ]);
 });
@@ -45,6 +46,7 @@ it('carries every count and list into its array form, in order', function (): vo
     $report->deferred = ['item-5' => ['A Person']];
     $report->heldCredits = ['item-6' => ['B Person']];
     $report->pageErrors = ['item-7' => 'HTTP 500'];
+    $report->unpairedGuests = ['8'];
     $report->mappingRowsAdded = 2;
 
     expect($report->completed())->toBeFalse()
@@ -60,6 +62,7 @@ it('carries every count and list into its array form, in order', function (): vo
             'deferred' => ['item-5' => ['A Person']],
             'held_credits' => ['item-6' => ['B Person']],
             'page_errors' => ['item-7' => 'HTTP 500'],
+            'unpaired_guests' => ['8'],
             'mapping_rows_added' => 2,
         ]);
 });

@@ -117,7 +117,7 @@ function healthTalkPagesDuring(Closure $callback): array
 
     $ids = [];
 
-    foreach (Http::recorded(static fn (Request $request): bool => str_contains($request->url(), '/item/')) as $pair) {
+    foreach (Http::recorded(static fn (Request $request): bool => str_contains($request->url(), '/item/') && ! str_contains($request->url(), 'format=json')) as $pair) {
         $request = $pair[0];
         Assert::assertInstanceOf(Request::class, $request);
         $ids[] = basename($request->url());
@@ -290,7 +290,7 @@ it('pauses between revisits', function (): void {
     pinHealthTalkRevisitSlot(0);
 
     expect(healthTalkPagesDuring(runHealthTalkSync(...)))->toBe(['100', '107']);
-    Sleep::assertSequence([Sleep::for(1)->milliseconds()]);
+    Sleep::assertSequence([Sleep::for(1)->milliseconds(), Sleep::for(1)->milliseconds(), Sleep::for(1)->milliseconds()]);
 });
 
 it('moves to the next slice after each completed run, wrapping after the seventh', function (int|string $stored, int $next): void {

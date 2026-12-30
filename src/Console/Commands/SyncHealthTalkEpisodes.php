@@ -46,6 +46,10 @@ final class SyncHealthTalkEpisodes extends Command
             \count($report->pageErrors)
         ));
 
+        if ($report->unpairedGuests !== []) {
+            $this->warn('Guest-list names could not be paired with the speakers of: '.\implode(', ', $report->unpairedGuests).'.');
+        }
+
         return self::SUCCESS;
     }
 }
