@@ -240,11 +240,7 @@ final class HealthTalkSpeakerMappings
             return null;
         }
 
-        if ($row['disposition'] === self::NO_ENTRY) {
-            return ['disposition' => self::NO_ENTRY, 'person' => null];
-        }
-
-        return $row['disposition'] === self::PERSON && $row['person'] !== null ? $row : null;
+        return $row['disposition'] === self::NO_ENTRY || ($row['disposition'] === self::PERSON && $row['person'] !== null) ? $row : null;
     }
 
     /**

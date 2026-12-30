@@ -6,6 +6,8 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkEntryFields;
+use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeaker;
 use UAMSWeb\Aether\MediaEmbeds\Podcasts\HealthTalk\HealthTalkSpeakerMappings;
 use UAMSWeb\Aether\MediaEmbeds\Tests\Support\IsolatesStache;
 
@@ -61,6 +63,19 @@ function storeHealthTalkDispositions(array $rows): void
         'person' => $row[2] === null ? null : [$row[2]],
     ], $rows, array_keys($rows)));
     $variables->save();
+}
+
+/**
+ * The title the fixture feed gives episode 69402.
+ */
+function healthTalkFeedTitle(): string
+{
+    $title = '';
+    healthTalkFeed(['69402'], function (DOMElement $item) use (&$title): void {
+        $title = trim((string) $item->getElementsByTagName('title')->item(0)?->textContent);
+    });
+
+    return $title;
 }
 
 /**
@@ -144,7 +159,8 @@ it('gives no guest-list name when the lists cannot be paired, and names the epis
     expect($report->unpairedGuests)->toBe(['69402'])
         ->and($report->deferred)->toBe([69402 => ['Harper Quill, MD']])
         ->and(healthTalkLogged('UAMS Health Talk guest-list names could not be paired with the speakers.'))->toHaveCount(1)
-        ->and(healthTalkLogged('UAMS Health Talk guest-list names could not be paired with the speakers.')[0]['context']['source_item_id'])->toBe('69402');
+        ->and(healthTalkLogged('UAMS Health Talk guest-list names could not be paired with the speakers.')[0]['context'])
+        ->toBe(['source_item_id' => '69402', 'title' => healthTalkFeedTitle()]);
 })->with([
     'a name too many' => ['Quill, Harper;Roe, Jo'],
     'another last name' => ['Roe, Jo'],
@@ -240,4 +256,44 @@ it('keeps each stored guest-list name with its speaker when the page reorders th
 
     expect(healthTalkStored('69402')['source_speaker_names'])->toBe(['Jo Roe', 'Harper Quill'])
         ->and(healthTalkStored('69402')['source_speaker_guest_names'])->toBe(['Roe, Jo', 'Quill, Harper']);
+});
+
+it("logs which episode's guest-list names could not be fetched, and why", function (): void {
+    serveHealthTalkGuests('Harper Quill', null);
+
+    runHealthTalkSync();
+
+    $context = healthTalkLogged('UAMS Health Talk guest-list names could not be fetched.')[0]['context'];
+
+    expect(array_keys($context))->toBe(['source_item_id', 'title', 'error'])
+        ->and($context['source_item_id'])->toBe('69402')
+        ->and($context['title'])->toBe(healthTalkFeedTitle())
+        ->and($context['error'])->toContain('HTTP 404');
+});
+
+it('saves nothing for an unchanged episode that is not revisited and holds its credit', function (): void {
+    mapHealthTalkSpeakers(['Harper Quill' => 'person-stone']);
+    serveHealthTalkGuests('Harper Quill', null);
+    runHealthTalkSync();
+    mapHealthTalkSpeakers([]);
+    pinHealthTalkRevisitSlot();
+
+    $held = [];
+    $saves = healthTalkSavesDuring(function () use (&$held): void {
+        $held = runHealthTalkSync()->heldCredits;
+    });
+
+    expect($held)->toBe([69402 => ['Harper Quill']])
+        ->and($saves)->toBe([]);
+});
+
+it('reads stored guest-list names by position, and only text', function (): void {
+    $entry = saveHealthTalkEpisode('stored-names', [
+        'source_speaker_names' => ['A Person', 'B Person', 'C Person'],
+        'source_speaker_guest_names' => [4 => 'Person, A', 5 => '', 6 => 7],
+    ]);
+
+    $speakers = HealthTalkEntryFields::for('clinical_resources', 'audio')->storedSpeakers($entry);
+
+    expect(array_map(static fn (HealthTalkSpeaker $speaker): ?string => $speaker->guestName, $speakers))->toBe(['Person, A', null, null]);
 });

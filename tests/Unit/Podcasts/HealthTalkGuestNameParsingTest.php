@@ -57,6 +57,7 @@ it('finds the Doctors field by its ID or its name, wherever it is listed', funct
 })->with([
     'by ID, in an object' => [['9' => ['id' => '1', 'value' => 'x'], '7' => ['id' => '1837', 'value' => 'Quill, Harper;Roe, Jo']]],
     'by ID, in a list' => [[['id' => '1837', 'name' => 'Renamed', 'value' => ' Quill, Harper ; Roe, Jo ;']]],
+    'around empty names' => [[['id' => '1837', 'value' => ';Quill, Harper;;Roe, Jo']]],
     'by name' => [[['id' => '2', 'name' => 'Doctors', 'value' => 'Quill,  Harper;Roe, Jo']]],
     'the ID before the name' => [[['id' => '2', 'name' => 'Doctors', 'value' => 'Other, One'], ['id' => '1837', 'value' => 'Quill, Harper;Roe, Jo']]],
     'after entries that are not fields' => [['x', ['id' => '1837', 'value' => 5], ['id' => '1837', 'value' => 'Quill, Harper;Roe, Jo']]],
