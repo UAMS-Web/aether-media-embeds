@@ -54,6 +54,14 @@ The command's summary reports episodes deferred, for example `3 deferred on 2 un
 
 **Fix:** map the speakers, as in [Mapping Health Talk speakers](Mapping-Health-Talk-speakers.md), and run the sync again.
 
+## The command says guest-list names could not be paired
+
+The command prints `Guest-list names could not be paired with the speakers of: <episode ids>.`
+
+**Cause:** for each of those episodes, the player guest list's names and the speakers on the episode page differ in number, or a pair does not share a last name. Only the page's spelling matches a mapping row there.
+
+**Fix:** map the speaker in the page's spelling, as in [Mapping Health Talk speakers](Mapping-Health-Talk-speakers.md), or have the episode's names corrected at the podcast provider.
+
 ## The dashboard widget is empty
 
 The UAMS Health Talk widget is on the dashboard but shows nothing: no backlog and no **Run sync now** button.
