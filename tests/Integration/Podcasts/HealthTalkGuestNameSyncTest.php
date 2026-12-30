@@ -228,3 +228,16 @@ it('clears a stored guest-list name that no longer pairs, keeping the previous c
         ->and(healthTalkStored('69402')['source_speaker_guest_names'])->toBe([''])
         ->and(healthTalkGuests())->toBe(['person-stone']);
 });
+
+it('keeps each stored guest-list name with its speaker when the page reorders them', function (): void {
+    mapHealthTalkSpeakers(['Quill, Harper' => 'person-stone', 'Roe, Jo' => 'person-reyes']);
+    serveHealthTalkGuests('Harper Quill | Jo Roe', healthTalkJson('Quill, Harper;Roe, Jo'));
+    runHealthTalkSync();
+
+    serveHealthTalkGuests('Jo Roe | Harper Quill', null);
+    pinHealthTalkRevisitSlot(0);
+    runHealthTalkSync();
+
+    expect(healthTalkStored('69402')['source_speaker_names'])->toBe(['Jo Roe', 'Harper Quill'])
+        ->and(healthTalkStored('69402')['source_speaker_guest_names'])->toBe(['Roe, Jo', 'Quill, Harper']);
+});

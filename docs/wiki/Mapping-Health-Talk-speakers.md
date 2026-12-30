@@ -8,7 +8,7 @@ The dashboard widget lists speaker names the sync could not resolve, and their e
    - **The feed's**, as the episode page shows it, credentials included, such as `Jane Q. Doe, MD`.
    - **The player guest list's**, `Last, First`, such as `Doe, Jane Q.`, which carries no credentials.
 
-   A row in the feed's spelling that is mapped or marked *No entry expected* wins over one in the guest list's; a row still *Not yet mapped* does not stop the other. Where the two lists of an episode cannot be paired, only the feed's spelling matches, and the sync names the episode. A row added by the sync uses the feed's spelling; it can stay listed as awaiting mapping although a guest-list row already resolves the speaker.
+   A row in the feed's spelling that is mapped or marked *No entry expected* wins over one in the guest list's; a row still *Not yet mapped* does not stop the other. An episode imported before the sync read the guest list takes the guest list's spelling when its page is next read, within seven nightly runs. Where the two lists of an episode cannot be paired, only the feed's spelling matches, and the sync names the episode. A row added by the sync uses the feed's spelling; it can stay listed as awaiting mapping although a guest-list row already resolves the speaker.
 3. Save the global set.
 4. Select **Run sync now** on the dashboard, or wait for the nightly run. The button starts the sync after the page answers; reload the dashboard in a minute to see the result.
 
