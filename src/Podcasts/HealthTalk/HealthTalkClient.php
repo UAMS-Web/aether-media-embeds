@@ -67,6 +67,22 @@ final readonly class HealthTalkClient
     }
 
     /**
+     * One episode's item page in its JSON form, which carries the guest-list
+     * names (UAMS-Web/aether-media-embeds#70).
+     *
+     * @param  string  $sourceId  The item's `<customid>`
+     *
+     * @throws HealthTalkSourceException When it cannot be fetched
+     */
+    public function itemJson(
+        string $sourceId
+    ): string {
+        $url = \sprintf($this->configured($this->itemUrlPattern, 'HEALTH_TALK_ITEM_URL'), \rawurlencode($sourceId));
+
+        return $this->get($url.(\str_contains($url, '?') ? '&' : '?').'format=json');
+    }
+
+    /**
      * A configured URL, or a source exception naming its variable when it is unset.
      *
      * @param  string  $url  The configured value

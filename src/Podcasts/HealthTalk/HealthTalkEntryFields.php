@@ -30,7 +30,7 @@ final readonly class HealthTalkEntryFields
     /**
      * The fields whose values come from the item page rather than the feed.
      */
-    public const array PAGE_FIELDS = ['episode_transcript', 'source_speaker_names', 'source_speaker_slugs'];
+    public const array PAGE_FIELDS = ['episode_transcript', 'source_speaker_names', 'source_speaker_slugs', 'source_speaker_guest_names'];
 
     /**
      * Link schemes that survive the show-notes conversion.
@@ -104,6 +104,8 @@ final readonly class HealthTalkEntryFields
         HealthTalkFeedItem $item,
         HealthTalkItemPage $page
     ): array {
+        $guestNames = \array_map(static fn (HealthTalkSpeaker $speaker): string => $speaker->guestName ?? '', $page->speakers);
+
         return [
             'title' => $item->title,
             'show_notes' => $this->prosemirror('show_notes', $item->showNotesHtml),
@@ -112,13 +114,13 @@ final readonly class HealthTalkEntryFields
             'episode_transcript' => $page->transcriptHtml === null ? null : $this->prosemirror('episode_transcript', $page->transcriptHtml),
             'source_speaker_names' => \array_map(static fn (HealthTalkSpeaker $speaker): string => $speaker->name, $page->speakers),
             'source_speaker_slugs' => \array_map(static fn (HealthTalkSpeaker $speaker): string => $speaker->providerSlug ?? '', $page->speakers),
-        ];
+        ] + (\array_filter($guestNames) === [] ? [] : ['source_speaker_guest_names' => $guestNames]);
     }
 
     /**
      * The speakers an entry recorded when its item page was last read.
      *
-     * Names and slugs are stored as parallel lists, so credits can be resolved
+     * Names, slugs and guest-list names are stored as parallel lists, so credits can be resolved
      * again on every run without refetching the page.
      *
      * @return list<HealthTalkSpeaker>
@@ -129,6 +131,9 @@ final readonly class HealthTalkEntryFields
         $names = $entry->get('source_speaker_names');
         $slugs = $entry->get('source_speaker_slugs');
         $slugs = \is_array($slugs) ? \array_values($slugs) : [];
+
+        $guestNames = $entry->get('source_speaker_guest_names');
+        $guestNames = \is_array($guestNames) ? \array_values($guestNames) : [];
 
         $speakers = [];
 
@@ -142,7 +147,12 @@ final readonly class HealthTalkEntryFields
             }
 
             $slug = $slugs[$index] ?? null;
-            $speakers[] = new HealthTalkSpeaker($name, \is_string($slug) && $slug !== '' ? $slug : null);
+            $guestName = $guestNames[$index] ?? null;
+            $speakers[] = new HealthTalkSpeaker(
+                $name,
+                \is_string($slug) && $slug !== '' ? $slug : null,
+                \is_string($guestName) && $guestName !== '' ? $guestName : null
+            );
         }
 
         return $speakers;

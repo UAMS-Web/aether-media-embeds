@@ -37,6 +37,12 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * An item page with no transcript or no speakers never erases the stored ones,
  * and a speaker whose link is gone keeps the stored provider slug.
  *
+ * Each page fetched with speakers on it is followed, after the same pause, by
+ * one request for its JSON form, which gives each speaker the spelling of the
+ * player's guest list (UAMS-Web/aether-media-embeds#70): two requests per
+ * episode. When that cannot be read the episode syncs without it, keeping any
+ * spelling already stored.
+ *
  * Nothing changes when an address is unset, the feed cannot be fetched, is not 200, parses to zero
  * items, or would unpublish more entries than the configured threshold. Every
  * publication transition is logged with the episode id, title and direction.
@@ -212,6 +218,7 @@ final class HealthTalkEpisodeSync
 
             try {
                 $page = $this->pageParser->parse($this->client->itemPage($item->sourceId));
+                $page = $this->withGuestNames($page, $item, $report);
             } catch (HealthTalkSourceException $exception) {
                 $report->pageErrors[$item->sourceId] = $exception->getMessage();
                 $this->log->warning($unchanged
@@ -264,6 +271,51 @@ final class HealthTalkEpisodeSync
             'page_errors' => \count($report->pageErrors),
             'mapping_rows_added' => $report->mappingRowsAdded,
         ]);
+    }
+
+    /**
+     * The page with its speakers' guest-list names, read from its JSON form.
+     *
+     * A page with no speakers is not asked about. A JSON form that cannot be
+     * fetched or carries no names leaves the page as it was read.
+     */
+    private function withGuestNames(
+        HealthTalkItemPage $page,
+        HealthTalkFeedItem $item,
+        HealthTalkSyncReport $report
+    ): HealthTalkItemPage {
+        if ($page->speakers === []) {
+            return $page;
+        }
+
+        if ($this->pauseMs > 0) {
+            Sleep::for($this->pauseMs)->milliseconds();
+        }
+
+        $context = ['source_item_id' => $item->sourceId, 'title' => $item->title];
+
+        try {
+            $guestNames = $this->pageParser->guestNames($this->client->itemJson($item->sourceId));
+        } catch (HealthTalkSourceException $healthTalkSourceException) {
+            $this->log->warning('UAMS Health Talk guest-list names could not be fetched.', $context + ['error' => $healthTalkSourceException->getMessage()]);
+
+            return $page;
+        }
+
+        if ($guestNames === []) {
+            return $page;
+        }
+
+        $paired = $page->withGuestNames($guestNames);
+
+        if ($paired instanceof HealthTalkItemPage) {
+            return $paired;
+        }
+
+        $report->unpairedGuests[] = $item->sourceId;
+        $this->log->warning('UAMS Health Talk guest-list names could not be paired with the speakers.', $context);
+
+        return new HealthTalkItemPage($page->speakers, $page->transcriptHtml, true);
     }
 
     /**
@@ -402,7 +454,8 @@ final class HealthTalkEpisodeSync
      * The values among an episode's fields that come from its item page and that
      * the page actually carries. A page without a transcript or without speakers
      * gives nothing for them, so the stored ones stay, and a speaker the page
-     * no longer links keeps the slug the entry stored for that name.
+     * no longer links keeps the slug the entry stored for that name. So does a
+     * guest-list name, when this run could not read them.
      *
      * @param  array<string, mixed>  $fields
      * @return array<string, mixed>
@@ -413,9 +466,23 @@ final class HealthTalkEpisodeSync
         array $fields
     ): array {
         $storedSlugs = [];
+        $storedGuestNames = [];
 
         foreach ($this->fields()->storedSpeakers($entry) as $speaker) {
             $storedSlugs[$speaker->name] = $speaker->providerSlug;
+            $storedGuestNames[$speaker->name] = $speaker->guestName;
+        }
+
+        $guestNames = \array_map(
+            static fn (HealthTalkSpeaker $speaker): string => ($page->guestNamesRead ? $speaker->guestName : $storedGuestNames[$speaker->name] ?? null) ?? '',
+            $page->speakers
+        );
+
+        // An entry that never had a guest-list name is not given an empty list of them
+        unset($fields['source_speaker_guest_names']);
+
+        if (\array_filter($guestNames) !== [] || $entry->get('source_speaker_guest_names') !== null) {
+            $fields['source_speaker_guest_names'] = $guestNames;
         }
 
         $fields['source_speaker_slugs'] = \array_map(

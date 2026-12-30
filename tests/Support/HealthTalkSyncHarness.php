@@ -113,6 +113,12 @@ function healthTalkSyncSetUp(): void
             return Http::response(HealthTalkFakeSource::$feed, HealthTalkFakeSource::$feedStatus);
         }
 
+        if (preg_match('~/item/(\d+)\?format=json$~', $request->url(), $matches) === 1) {
+            return isset(HealthTalkFakeSource::$json[$matches[1]])
+                ? Http::response(HealthTalkFakeSource::$json[$matches[1]])
+                : Http::response('', 404);
+        }
+
         if (preg_match('~/item/(\d+)$~', $request->url(), $matches) === 1) {
             if (in_array($matches[1], HealthTalkFakeSource::$failingPages, true)) {
                 return Http::response('error', 500);
@@ -170,13 +176,15 @@ function healthTalkFeed(array $keep = HEALTH_TALK_ALL_IDS, ?Closure $edit = null
  *
  * @param  list<string>  $failingPages  Item ids whose page returns a 500
  * @param  array<int|string, string>  $pages  Item page bodies that replace the fixture
+ * @param  array<int|string, string>  $json  Item JSON bodies
  */
-function fakeHealthTalk(string $feed, int $feedStatus = 200, array $failingPages = [], array $pages = [], ?Throwable $failure = null): void
+function fakeHealthTalk(string $feed, int $feedStatus = 200, array $failingPages = [], array $pages = [], ?Throwable $failure = null, array $json = []): void
 {
     HealthTalkFakeSource::$feed = $feed;
     HealthTalkFakeSource::$feedStatus = $feedStatus;
     HealthTalkFakeSource::$failingPages = $failingPages;
     HealthTalkFakeSource::$pages = $pages;
+    HealthTalkFakeSource::$json = $json;
     HealthTalkFakeSource::$failure = $failure;
 }
 
@@ -193,11 +201,22 @@ function pinHealthTalkRevisitSlot(int $slot = 6): void
 }
 
 /**
+ * A `?format=json` body whose `Doctors` field holds this value.
+ */
+function healthTalkJson(string $doctors): string
+{
+    return json_encode(['item' => ['extra_fields' => [
+        '1' => ['id' => '1836', 'name' => 'Audio File', 'value' => 'a.mp3'],
+        '2' => ['id' => '1837', 'name' => 'Doctors', 'value' => $doctors],
+    ]]], JSON_THROW_ON_ERROR);
+}
+
+/**
  * Item-page requests sent so far.
  */
 function healthTalkPageRequests(): int
 {
-    return Http::recorded(static fn (Request $request): bool => str_contains($request->url(), '/item/'))->count();
+    return Http::recorded(static fn (Request $request): bool => str_contains($request->url(), '/item/') && ! str_contains($request->url(), 'format=json'))->count();
 }
 
 /**

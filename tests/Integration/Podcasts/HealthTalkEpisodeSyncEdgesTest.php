@@ -89,8 +89,9 @@ it('pauses between item-page requests, not before the first', function (): void 
 
     runHealthTalkSync();
 
+    // Each episode is its page and then its JSON form, every request but the first after a pause
     expect(healthTalkPageRequests())->toBe(3);
-    Sleep::assertSequence([Sleep::for(1)->milliseconds(), Sleep::for(1)->milliseconds()]);
+    Sleep::assertSequence(array_map(static fn () => Sleep::for(1)->milliseconds(), range(1, 5)));
 });
 
 it('never pauses when the pause is zero', function (): void {

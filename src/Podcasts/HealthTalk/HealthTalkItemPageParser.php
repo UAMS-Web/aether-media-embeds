@@ -40,6 +40,51 @@ final readonly class HealthTalkItemPageParser
     }
 
     /**
+     * The guest-list names in an item page's `?format=json` form, in order: the
+     * `Doctors` extra field, semicolon-separated (UAMS-Web/aether-media-embeds#70).
+     * The field is found by its ID or its name, never by its place in the list.
+     *
+     * @return list<string> Empty when the body is unreadable or carries no such value
+     */
+    public function guestNames(
+        string $json
+    ): array {
+        $data = \json_decode($json, true);
+        $item = \is_array($data) ? ($data['item'] ?? null) : null;
+        $fields = \is_array($item) ? ($item['extra_fields'] ?? null) : null;
+
+        if (! \is_array($fields)) {
+            return [];
+        }
+
+        $value = self::fieldValue($fields, 'id', '1837') ?? self::fieldValue($fields, 'name', 'Doctors') ?? '';
+
+        return \array_values(\array_filter(
+            \array_map(self::clean(...), \explode(';', $value)),
+            static fn (string $name): bool => $name !== ''
+        ));
+    }
+
+    /**
+     * The text value of the first extra field whose key holds this, or null.
+     *
+     * @param  array<mixed>  $fields
+     */
+    private static function fieldValue(
+        array $fields,
+        string $key,
+        string $wanted
+    ): ?string {
+        foreach ($fields as $field) {
+            if (\is_array($field) && ($field[$key] ?? null) === $wanted && \is_string($field['value'] ?? null)) {
+                return $field['value'];
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * An XPath over the page, parsed as UTF-8 with parser noise suppressed.
      */
     private function xpath(

@@ -4,7 +4,7 @@ tabs:
     sections:
       -
         display: 'UAMS Health Talk Speakers'
-        instructions: 'Each row maps one speaker name to a people entry, written either as the podcast feed spells it or as Last, First. The nightly sync adds a row for every name it cannot resolve; an episode is imported only once every one of its speakers is mapped or marked "No entry expected".'
+        instructions: 'Each row maps one speaker name to a people entry, spelled exactly as the podcast feed or the player''s guest list spells it. The nightly sync adds a row for every name it cannot resolve; an episode is imported only once every one of its speakers is mapped or marked "No entry expected".'
         fields:
           -
             handle: mappings
@@ -25,8 +25,8 @@ tabs:
                           handle: speaker
                           field:
                             type: text
-                            display: 'Speaker'
-                            instructions: 'As the feed spells it, matched exactly, including credentials and punctuation; or as Last, First (for example Doe, Jane Q.), which matches the feed name without its credentials and covers every credential spelling. A row in the first form wins over one in the second.'
+                            display: 'Speaker (as the feed or guest list spells it)'
+                            instructions: 'Either spelling works, matched exactly: the feed''s, with credentials (Jane Q. Doe, MD), or the player guest list''s (Doe, Jane Q.). Several spellings of one person each get their own row.'
                             validate:
                               - required
                             localizable: false

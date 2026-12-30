@@ -64,6 +64,14 @@ final class HealthTalkSyncReport
     public array $pageErrors = [];
 
     /**
+     * Source ids of episodes whose guest-list names could not be paired with
+     * their speakers, which therefore have none (UAMS-Web/aether-media-embeds#70).
+     *
+     * @var list<string>
+     */
+    public array $unpairedGuests = [];
+
+    /**
      * How many mapping rows this run added for newly seen speakers.
      */
     // A property default is never a covered line, so the mutation runner skips it as uncovered.
@@ -122,7 +130,7 @@ final class HealthTalkSyncReport
     /**
      * The report as a serializable array, the form cached for the widget.
      *
-     * @return array{ran_at: string, completed: bool, aborted: string|null, feed_items: int, created: list<string>, updated: list<string>, unpublished: list<string>, republished: list<string>, deferred: array<string, list<string>>, held_credits: array<string, list<string>>, page_errors: array<string, string>, mapping_rows_added: int}
+     * @return array{ran_at: string, completed: bool, aborted: string|null, feed_items: int, created: list<string>, updated: list<string>, unpublished: list<string>, republished: list<string>, deferred: array<string, list<string>>, held_credits: array<string, list<string>>, page_errors: array<string, string>, unpaired_guests: list<string>, mapping_rows_added: int}
      */
     public function toArray(): array
     {
@@ -138,6 +146,7 @@ final class HealthTalkSyncReport
             'deferred' => $this->deferred,
             'held_credits' => $this->heldCredits,
             'page_errors' => $this->pageErrors,
+            'unpaired_guests' => $this->unpairedGuests,
             'mapping_rows_added' => $this->mappingRowsAdded,
         ];
     }

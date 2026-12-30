@@ -16,9 +16,11 @@ final readonly class HealthTalkSpeaker
     /**
      * @param  string  $name  Raw speaker string from the item page
      * @param  string|null  $providerSlug  The `uamshealth.com/provider/<slug>/` slug the page links for this speaker, if any
+     * @param  string|null  $guestName  The same speaker as the player's guest list spells them, `Last, First`, when the two could be paired (UAMS-Web/aether-media-embeds#70)
      */
     public function __construct(
         public string $name,
-        public ?string $providerSlug
+        public ?string $providerSlug,
+        public ?string $guestName = null
     ) {}
 }

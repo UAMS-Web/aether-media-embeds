@@ -18,13 +18,11 @@ use Statamic\Stache\Query\EntryQueryBuilder;
  * Resolution never guesses by name. A speaker resolves in this order:
  *
  * 1. a mapping row whose speaker string matches exactly, either to a `people`
- *    entry or to "no entry expected";
- * 2. a mapping row written as `Last, First` whose whole name, read as
- *    `First Last`, is the feed's name without its credentials
- *    (UAMS-Web/aether-media-embeds#70). Only letter case, extra spaces, periods
- *    after initials and the style of quotation marks are ignored. Rows that
- *    point to different people resolve to nobody;
- * 3. the `uamshealth.com/provider/<slug>/` slug the item page links for that
+ *    entry or to "no entry expected": first the name the item page shows, then
+ *    the same speaker's name in the player's guest list
+ *    (UAMS-Web/aether-media-embeds#70). A row still not yet mapped is passed
+ *    over;
+ * 2. the `uamshealth.com/provider/<slug>/` slug the item page links for that
  *    speaker, when a `people` entry has that slug;
  *
  * and is otherwise unresolved. A person withheld from public view (visibility
@@ -87,11 +85,6 @@ final class HealthTalkSpeakerMappings
     public const string WITHHELD = 'withheld';
 
     /**
-     * A name suffix, which is part of a name rather than a credential.
-     */
-    private const string SUFFIX = '/^(?:jr\.?|sr\.?|ii|iii|iv)$/iu';
-
-    /**
      * Rows keyed by exact speaker string, loaded once per instance.
      *
      * @var array<string, array{disposition: string, person: string|null}>|null
@@ -122,30 +115,14 @@ final class HealthTalkSpeakerMappings
     public function resolve(
         HealthTalkSpeaker $speaker
     ): array {
-        $row = $this->rows()[$speaker->name] ?? null;
+        $row = $this->filledRow($speaker->name)
+            ?? ($speaker->guestName === null ? null : $this->filledRow($speaker->guestName));
 
         if ($row !== null && $row['disposition'] === self::NO_ENTRY) {
             return ['status' => self::NO_ENTRY, 'person' => null];
         }
 
-        $person = $row !== null && $row['disposition'] === self::PERSON && $row['person'] !== null ? $this->person($row['person']) : null;
-
-        // An exact row that is filled in wins. One still not yet mapped, or with no person chosen, does not.
-        if ($row === null || $row['disposition'] === self::UNMAPPED || $row['person'] === null) {
-            $targets = $this->nameTargets($speaker->name);
-
-            if (\count($targets) > 1) {
-                return ['status' => 'unresolved', 'person' => null];
-            }
-
-            if ($targets !== []) {
-                if ($targets[0] === null) {
-                    return ['status' => self::NO_ENTRY, 'person' => null];
-                }
-
-                $person = $targets[0];
-            }
-        }
+        $person = $row === null || $row['person'] === null ? null : $this->person($row['person']);
 
         if (! $person instanceof Entry && $speaker->providerSlug !== null) {
             $person = $this->personBySlug($speaker->providerSlug);
@@ -228,7 +205,7 @@ final class HealthTalkSpeakerMappings
         $names = [];
 
         foreach ($this->rows() as $name => $row) {
-            if ($row['disposition'] === self::UNMAPPED && \count($this->nameTargets((string) $name)) !== 1) {
+            if ($row['disposition'] === self::UNMAPPED) {
                 $names[] = (string) $name;
             }
         }
@@ -249,109 +226,25 @@ final class HealthTalkSpeakerMappings
     }
 
     /**
-     * Who the `Last, First` rows that name this speaker point to, each listed once.
+     * The row for exactly this text that says something: "no entry expected", or
+     * a chosen person.
      *
-     * A null stands for "no entry expected". A row not yet mapped, and one whose
-     * person no longer exists, points to nobody and is left out.
-     *
-     * @return list<Entry|null>
+     * @return array{disposition: string, person: string|null}|null
      */
-    private function nameTargets(
-        string $speaker
-    ): array {
-        $name = self::comparable(self::withoutCredentials($speaker));
-        $targets = [];
+    private function filledRow(
+        string $text
+    ): ?array {
+        $row = $this->rows()[$text] ?? null;
 
-        foreach ($this->rows() as $written => $row) {
-            if ($row['disposition'] === self::UNMAPPED) {
-                continue;
-            }
-
-            $reordered = self::firstNameFirst((string) $written);
-
-            if ($reordered === null) {
-                continue;
-            }
-
-            if (self::comparable($reordered) !== $name) {
-                continue;
-            }
-
-            if ($row['disposition'] === self::NO_ENTRY) {
-                $targets[self::NO_ENTRY] = null;
-
-                continue;
-            }
-
-            $person = $row['person'] === null ? null : $this->person($row['person']);
-
-            if ($person instanceof Entry) {
-                $targets[$row['person']] = $person;
-            }
-        }
-
-        return \array_values($targets);
-    }
-
-    /**
-     * The feed's speaker text up to its credentials, keeping a suffix such as `Jr.`.
-     */
-    private static function withoutCredentials(
-        string $speaker
-    ): string {
-        $parts = \explode(',', $speaker);
-        $name = \array_shift($parts);
-
-        foreach ($parts as $part) {
-            if (\preg_match(self::SUFFIX, \trim($part)) !== 1) {
-                break;
-            }
-
-            $name .= ' '.$part;
-        }
-
-        return $name;
-    }
-
-    /**
-     * A row written `Last, First` turned into `First Last`, or null when it is not written that way.
-     *
-     * A suffix may follow the given names or a second comma, and goes after the last name.
-     */
-    private static function firstNameFirst(
-        string $written
-    ): ?string {
-        $parts = \array_map(trim(...), \explode(',', $written));
-
-        if (! isset($parts[1])) {
+        if ($row === null) {
             return null;
         }
 
-        [$last, $rest] = $parts;
-        $given = \preg_split('/\s+/u', $rest, flags: PREG_SPLIT_NO_EMPTY) ?: [];
-        $suffixes = \array_slice($parts, 2);
-
-        if ($given !== [] && \preg_match(self::SUFFIX, $given[\count($given) - 1]) === 1) {
-            \array_unshift($suffixes, \array_pop($given));
+        if ($row['disposition'] === self::NO_ENTRY) {
+            return ['disposition' => self::NO_ENTRY, 'person' => null];
         }
 
-        if ($last === '' || $given === [] || \preg_grep(self::SUFFIX, $suffixes, PREG_GREP_INVERT) !== []) {
-            return null;
-        }
-
-        return \implode(' ', [...$given, $last, ...$suffixes]);
-    }
-
-    /**
-     * A name with the differences a match ignores removed.
-     */
-    private static function comparable(
-        string $name
-    ): string {
-        $name = \strtr($name, ["'" => '"', "\u{2018}" => '"', "\u{2019}" => '"', "\u{201C}" => '"', "\u{201D}" => '"']);
-        $name = \preg_replace(['/(?<!\p{L})(\p{L})\./u', '/\s+/u'], ['$1 ', ' '], $name) ?? $name;
-
-        return \mb_strtolower(\trim($name));
+        return $row['disposition'] === self::PERSON && $row['person'] !== null ? $row : null;
     }
 
     /**

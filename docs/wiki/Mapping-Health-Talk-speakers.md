@@ -3,12 +3,12 @@ The dashboard widget lists speaker names the sync could not resolve, and their e
 ## Steps
 
 1. On the dashboard, select **Map speakers** in the UAMS Health Talk widget. It opens the `podcast_speaker_mappings` global set, which has one row for every name the sync could not resolve, set to *Not yet mapped*.
-2. In a row, set **Resolution** to *People entry* and choose the person, or to *No entry expected* for a speaker who has no profile on the site. A row can name the speaker in either of two forms:
+2. In a row, set **Resolution** to *People entry* and choose the person, or to *No entry expected* for a speaker who has no profile on the site. Either of the speaker's two spellings works, each matched exactly, punctuation included:
 
-   - **As the feed spells it**, such as `Jane Q. Doe, MD`. It is matched exactly, credentials and punctuation included, so two spellings of one person each keep their own row.
-   - **As `Last, First`**, such as `Doe, Jane Q.`. It matches the feed's name without its credentials, so one row covers every credential spelling. The whole name has to match: a different first name, middle name or initial does not. Only letter case, extra spaces, periods after initials and the style of quotation marks are ignored. A suffix such as `Jr.` is part of the name.
+   - **The feed's**, as the episode page shows it, credentials included, such as `Jane Q. Doe, MD`.
+   - **The player guest list's**, `Last, First`, such as `Doe, Jane Q.`, which carries no credentials.
 
-   A row in the feed's spelling that is mapped or marked *No entry expected* wins over a `Last, First` row; one still *Not yet mapped* does not stop it. Where two `Last, First` rows match one name and point to different people, the name stays unresolved.
+   A row in the feed's spelling that is mapped or marked *No entry expected* wins over one in the guest list's; a row still *Not yet mapped* does not stop the other. Where the two lists of an episode cannot be paired, only the feed's spelling matches, and the sync names the episode. A row added by the sync uses the feed's spelling; it can stay listed as awaiting mapping although a guest-list row already resolves the speaker.
 3. Save the global set.
 4. Select **Run sync now** on the dashboard, or wait for the nightly run. The button starts the sync after the page answers; reload the dashboard in a minute to see the result.
 

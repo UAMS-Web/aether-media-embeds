@@ -141,6 +141,12 @@ tabs:
               type: list
               visibility: hidden
               localizable: false
+          -
+            handle: source_speaker_guest_names
+            field:
+              type: list
+              visibility: hidden
+              localizable: false
   sidebar:
     display: Sidebar
     sections:
