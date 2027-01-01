@@ -22,6 +22,10 @@ The component never sets the player's `src`. The site's template renders the pla
 
 A screen reader announces the player and the play button by name. The add-on's own video view takes that name from the video's title, then from its caption, and otherwise names the player `Video` and the button `Play video`. **Simple Embed** has no title field, so give the video a caption that says which video it is. The view names Vimeo and Box players the same way.
 
+## The frame around a YouTube video
+
+The add-on's video view puts a YouTube video in the frame the WordPress Lyte player printed: a `figure` with the classes `wp-block-embed-youtube`, `wp-block-embed`, `is-type-video`, `is-provider-youtube` and `lyte-align` (plus the alignment class), and a `lyte-wrapper` element whose `title` is the video's title around the facade. Only the outer shape matches: the facade, its script and its play button are the add-on's own, and no VideoObject data is printed. Vimeo and Box videos keep their own markup.
+
 ## What it loads
 
 - The thumbnail, from `https://i.ytimg.com/vi/<id>/hqdefault.jpg`.
