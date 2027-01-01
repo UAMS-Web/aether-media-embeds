@@ -364,3 +364,26 @@ it('prints the address of an uploaded audio file', function (): void {
         ->toContain('<source src="/audio/one%26two.ogg" type="audio/ogg">')
         ->toContain('href="/audio/one%26two.mp3"');
 });
+
+it("frames a YouTube video as the WordPress Lyte player does, around the add-on's own preview", function (): void {
+    $out = trim((string) preg_replace('/\s+/', ' ', renderMediaPartial('sets/video', ['video_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', 'title' => 'A talk', 'align' => 'alignwide'])));
+
+    preg_match('/<figure class="([^"]*)"/', $out, $figure);
+
+    // Expect the WordPress figure classes, a named lyte-wrapper, the add-on's preview inside it and a named play button
+    expect(explode(' ', $figure[1] ?? ''))->toContain('wp-block-embed-youtube', 'wp-block-embed', 'is-type-video', 'is-provider-youtube', 'lyte-align', 'alignwide')
+        ->and($out)->toMatch('/<div class="lyte-wrapper" title="A talk"> <div[^>]*x-data="liteVideo"/')
+        ->and($out)->toContain('aria-label="Play video: A talk"')
+        ->and($out)->not->toContain('itemscope');
+});
+
+it('leaves Vimeo and Box videos without the Lyte frame', function (string $url): void {
+    $out = renderMediaPartial('sets/video', ['video_url' => $url, 'title' => 'A talk']);
+
+    expect($out)->not->toContain('lyte-')
+        ->not->toContain('is-provider-youtube')
+        ->not->toContain('wp-block-embed-youtube');
+})->with([
+    'Vimeo' => 'https://vimeo.com/76979871',
+    'Box' => 'https://app.box.com/shared/static/abc123.mp4',
+]);

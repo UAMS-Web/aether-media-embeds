@@ -18,11 +18,15 @@
 {{# Name the player after its title, else its caption: Simple Embed has no title field, and an unnamed frame fails WCAG 4.1.2 #}}
 {{ $video_label = title ? title : caption }}
 {{ $video_player_name = $video_label ? $video_label : 'Video' }}
+{{# A YouTube video takes the frame the WordPress Lyte player prints (UAMS-Web/aether-media-embeds#78): the figure classes and a `lyte-wrapper` named after the video, around this add-on's own preview.
+    `wp-has-aspect-ratio` keeps the site's `.wp-block-embed.is-type-video` rule from making the figure a second responsive box around the one inside it. #}}
+{{ $is_youtube = ['www.youtube.com', 'youtube.com', 'youtu.be'] | in_array($video_url_host) }}
 <figure
 	{{
 		[
 			figure_class,
-			align
+			align,
+			'wp-block-embed-youtube wp-block-embed is-type-video is-provider-youtube lyte-align wp-has-aspect-ratio' => $is_youtube
 		] | classes | collapse_whitespace | attribute:class
 	}}
 >
@@ -102,6 +106,7 @@
 				{{ else }}
 					{{ $lite_autoplay_src = $lite_embed_url + '?autoplay=1' }}
 				{{ /if }}
+				<div class="lyte-wrapper" {{ $video_label | attribute:title }}>
 				<div
 					{{
 						[
@@ -147,6 +152,7 @@
 							{{ allowfullscreen | attribute:allowfullscreen }}
 						></iframe>
 					</noscript>
+				</div>
 				</div>
 			{{ else }}
 				<iframe
