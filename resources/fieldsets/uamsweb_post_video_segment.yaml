@@ -31,7 +31,7 @@ fields:
         - sometimes
   -
     handle: digital_source_type
-    field: digital_source_type.digital_source_type_video
+    field: aether-shared::digital_source_type.digital_source_type_video
   -
     handle: about
     field: aether-shared::uamsweb_common.subject_matter

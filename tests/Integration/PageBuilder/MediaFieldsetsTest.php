@@ -101,8 +101,7 @@ it('resolves every namespaced reference to a fieldset, and every single field to
     $references = mediaFieldsetReferences();
     expect(count($references))->toBeGreaterThan(30);
 
-    // Read each target's own field handles rather than resolving it, since
-    // uamsweb_post_video_segment also imports the host's digital_source_type fieldset
+    // Read each target's own field handles, so a failure names the reference
     foreach ($references as [$file, $kind, $handle, $field]) {
         $fieldset = Fieldset::find($handle);
         expect($fieldset)->not->toBeNull("{$file}: {$handle}");
@@ -112,4 +111,13 @@ it('resolves every namespaced reference to a fieldset, and every single field to
             expect(array_column($fields, 'handle'))->toContain($field);
         }
     }
+});
+
+it('resolves every field of the video segment fieldset from this add-on and its dependencies', function (): void {
+    // Resolving throws on an import that no registered fieldset answers
+    $segment = Fieldset::find('aether-media-embeds::uamsweb_post_video_segment');
+    Assert::assertNotNull($segment);
+
+    // Expect the field that was imported from the host
+    expect($segment->fields()->all()->keys()->all())->toContain('digital_source_type');
 });
