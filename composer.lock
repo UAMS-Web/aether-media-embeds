@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e375639bf52765ac3371f6661355f2b6",
+    "content-hash": "1f538e2c88635744c4d33a19d6b9fbc2",
     "packages": [
         {
             "name": "ajthinking/archetype",
@@ -9485,16 +9485,16 @@
         },
         {
             "name": "uams-web/aether-fieldtypes",
-            "version": "v0.8.0",
+            "version": "v0.9.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/UAMS-Web/aether-fieldtypes.git",
-                "reference": "ea5d5188c6f20597cad41a164f0756366388f14a"
+                "reference": "29cfde458ca7f65b3c50e77234132c1b519b5e81"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/ea5d5188c6f20597cad41a164f0756366388f14a",
-                "reference": "ea5d5188c6f20597cad41a164f0756366388f14a",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-fieldtypes/zipball/29cfde458ca7f65b3c50e77234132c1b519b5e81",
+                "reference": "29cfde458ca7f65b3c50e77234132c1b519b5e81",
                 "shasum": ""
             },
             "require": {
@@ -9564,7 +9564,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-fieldtypes/issues",
                 "source": "https://github.com/UAMS-Web/aether-fieldtypes"
             },
-            "time": "2026-12-17T16:24:23+00:00"
+            "time": "2026-12-27T02:44:25+00:00",
+            "published-time": "2026-12-27T02:53:24+00:00"
         },
         {
             "name": "uams-web/aether-geography",
@@ -9720,25 +9721,90 @@
             "published-time": "2026-12-25T17:30:12+00:00"
         },
         {
-            "name": "uams-web/aether-shared",
-            "version": "v0.15.0",
+            "name": "uams-web/aether-scss-importer",
+            "version": "v0.1.2",
             "source": {
                 "type": "git",
-                "url": "https://github.com/UAMS-Web/aether-shared.git",
-                "reference": "ab6f121702195566d57678dd0521a7d52ce676a1"
+                "url": "https://github.com/UAMS-Web/aether-scss-importer.git",
+                "reference": "792a13d9b0c40fff102ff0c73c18040aec543900"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ab6f121702195566d57678dd0521a7d52ce676a1",
-                "reference": "ab6f121702195566d57678dd0521a7d52ce676a1",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-scss-importer/zipball/792a13d9b0c40fff102ff0c73c18040aec543900",
+                "reference": "792a13d9b0c40fff102ff0c73c18040aec543900",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^8.4",
+                "statamic/cms": "^6.43.2"
+            },
+            "require-dev": {
+                "cweagans/composer-patches": "^2.0",
+                "laravel/pint": "^1.32",
+                "pestphp/pest": "^5.3",
+                "pestphp/pest-plugin-phpstan": "^5.2",
+                "phpstan/phpstan": "^2.4",
+                "rector/rector": "^2.7",
+                "uams-web/patches-pest-plugin-mutate": "^1.4.0"
+            },
+            "type": "library",
+            "extra": {
+                "composer-exit-on-patch-failure": true
+            },
+            "autoload": {
+                "psr-4": {
+                    "UAMSWeb\\Aether\\ScssImporter\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "UAMS Web Services"
+                },
+                {
+                    "name": "Josh Daugherty",
+                    "role": "Web Developer"
+                }
+            ],
+            "description": "Sass importer that adds the general SCSS of installed Statamic add-ons to a host Vite build.",
+            "homepage": "https://github.com/UAMS-Web/aether-scss-importer",
+            "keywords": [
+                "sass",
+                "scss",
+                "statamic",
+                "vite"
+            ],
+            "support": {
+                "issues": "https://github.com/UAMS-Web/aether-scss-importer/issues",
+                "source": "https://github.com/UAMS-Web/aether-scss-importer"
+            },
+            "time": "2026-12-26T14:25:52+00:00",
+            "published-time": "2026-12-26T14:29:28+00:00"
+        },
+        {
+            "name": "uams-web/aether-shared",
+            "version": "v0.17.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/UAMS-Web/aether-shared.git",
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/UAMS-Web/aether-shared/zipball/ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
+                "reference": "ff96d200312b7f55b0e0e20c9cedae5d773c8b8e",
                 "shasum": ""
             },
             "require": {
                 "php": "^8.4",
                 "statamic/cms": "^6.43.2",
                 "uams-web/aether-enums": ">=0.1 <1.0",
-                "uams-web/aether-fieldtypes": ">=0.3 <1.0",
-                "uams-web/aether-geography": ">=0.1 <1.0"
+                "uams-web/aether-fieldtypes": ">=0.9.1 <1.0",
+                "uams-web/aether-geography": ">=0.1 <1.0",
+                "uams-web/aether-scss-importer": ">=0.1.1 <1.0"
             },
             "require-dev": {
                 "cweagans/composer-patches": "^2.0",
@@ -9794,7 +9860,8 @@
                 "issues": "https://github.com/UAMS-Web/aether-shared/issues",
                 "source": "https://github.com/UAMS-Web/aether-shared"
             },
-            "time": "2026-12-15T01:20:54+00:00"
+            "time": "2026-12-28T21:42:54+00:00",
+            "published-time": "2026-12-28T22:03:28+00:00"
         },
         {
             "name": "ueberdosis/tiptap-php",
